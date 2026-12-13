@@ -3,11 +3,18 @@ let dati = null;
 let installata = null;   // numero Mk dell'APK sul telefono
 let nuova = 0;           // numero Mk dell'ultimo APK pubblicato
 let avviso = '';
+let sv = null;                       // sveglie e suoneria, dall'APK
+let bozza = null;                    // sveglia che si sta scrivendo
+let daEliminare = 0;
+const GIORNI = ['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
+const manda = o => nativa.postMessage(JSON.stringify(o));
+const vuota = () => ({id:0, nome:'', ora:'07:00', giorni:[], attiva:true});
+const due = n => String(n).padStart(2, '0');
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num = (v, d = 0) => v.toLocaleString('it-IT', {minimumFractionDigits:d, maximumFractionDigits:d});
 const giorno = s => s.slice(8) + '/' + s.slice(5, 7) + '/' + s.slice(2, 4);
-const schermata = () => ['peso','andamento'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'oggi';
+const schermata = () => ['peso','andamento','sveglie'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'oggi';
 const scheda = (nome, valore) => `<div class="scheda"><div class="etichetta">${nome}</div><div class="numero">${valore}</div></div>`;
 const ore = m => Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0');
 
@@ -47,12 +54,72 @@ function riquadroAggiornamento() {
     (avviso ? `<p class="etichetta">${esc(avviso)}</p>` : '') + '</div>';
 }
 
+function quandoSuona(g) {
+  if (!g.length) return 'Una volta';
+  if (g.length === 7) return 'Tutti i giorni';
+  return [...g].sort().map(n => GIORNI[n - 1]).join(' ');
+}
+
+function schermataSveglie(c) {
+  if (!sv) { c.innerHTML = '<div class="scheda">Per le sveglie serve la Mk 6: tocca <b>Aggiorna</b> in Oggi.</div>'; return; }
+  bozza = bozza || vuota();
+  const attenzione = !sv.esatte ? 'Consenti “Sveglie e promemoria” a MyWatch nelle impostazioni del telefono.'
+    : !sv.avvisi ? 'Le notifiche di MyWatch sono spente: accendile, altrimenti la sveglia non compare.' : '';
+  c.innerHTML = (attenzione ? `<div class="scheda">${attenzione}</div>` : '') +
+    sv.lista.map(s => `<div class="scheda">
+      <div class="riga"><span class="numero">${due(s.ora)}:${due(s.minuto)}</span>
+        <button data-attiva="${s.id}" class="${s.attiva ? '' : 'chiaro'}">${s.attiva ? 'Accesa' : 'Spenta'}</button></div>
+      <p><b>${esc(s.nome || 'Sveglia')}</b><br><span class="etichetta">${quandoSuona(s.giorni)}</span></p>
+      <button data-modifica="${s.id}" class="chiaro">Modifica</button>
+      <button data-elimina="${s.id}" class="chiaro">${daEliminare === s.id ? 'Tocca per confermare' : 'Elimina'}</button>
+    </div>`).join('') +
+    `<div class="scheda"><b>${bozza.id ? 'Modifica sveglia' : 'Nuova sveglia'}</b>
+      <p><input id="nome" maxlength="60" placeholder="Nome (es. Lodi)" value="${esc(bozza.nome)}"></p>
+      <p><input id="ora" type="time" value="${bozza.ora}"></p>
+      <p>${GIORNI.map((g, i) => `<button data-giorno="${i + 1}" class="piccolo ${bozza.giorni.includes(i + 1) ? '' : 'chiaro'}">${g}</button>`).join(' ')}</p>
+      <p class="etichetta">Senza giorni suona una volta sola.</p>
+      <button id="salva">Salva</button> ${bozza.id ? '<button id="annulla" class="chiaro">Annulla</button>' : ''}</div>
+    <div class="scheda"><b>Suoneria “Trova telefono”</b><p>${esc(sv.suono)}</p>
+      <p><button id="suoneria" class="chiaro">Scegli suoneria</button> <button id="file" class="chiaro">Scegli un file</button></p>
+      <button id="prova">Prova</button> <button id="ferma" class="chiaro">Ferma</button></div>`;
+
+  const su = (sel, f) => c.querySelectorAll(sel).forEach(e => e.onclick = () => f(e));
+  const trova = id => sv.lista.find(s => s.id === Number(id));
+  $('nome').oninput = e => bozza.nome = e.target.value;
+  $('ora').oninput = e => bozza.ora = e.target.value;
+  su('[data-giorno]', e => {
+    const n = Number(e.dataset.giorno);
+    bozza.giorni = bozza.giorni.includes(n) ? bozza.giorni.filter(x => x !== n) : [...bozza.giorni, n];
+    disegna();
+  });
+  su('[data-attiva]', e => { const s = trova(e.dataset.attiva); manda({...s, cmd:'salva', attiva:!s.attiva}); });
+  su('[data-modifica]', e => {
+    const s = trova(e.dataset.modifica);
+    bozza = {id:s.id, nome:s.nome, ora:due(s.ora) + ':' + due(s.minuto), giorni:[...s.giorni], attiva:true};
+    disegna(); $('nome').scrollIntoView();
+  });
+  su('[data-elimina]', e => {
+    const id = Number(e.dataset.elimina);
+    if (daEliminare !== id) { daEliminare = id; disegna(); return; }
+    daEliminare = 0; if (bozza.id === id) bozza = null; manda({cmd:'elimina', id});
+  });
+  su('#salva', () => {
+    if (!bozza.ora) return;
+    const [ora, minuto] = bozza.ora.split(':').map(Number);
+    const s = {cmd:'salva', id:bozza.id, nome:bozza.nome.trim(), ora, minuto, giorni:bozza.giorni, attiva:true};
+    bozza = null; manda(s);
+  });
+  su('#annulla', () => { bozza = null; disegna(); });
+  for (const cmd of ['suoneria', 'file', 'prova', 'ferma']) su('#' + cmd, () => manda({cmd}));
+}
+
 function disegna() {
   const s = schermata();
-  $('titolo').textContent = {oggi:'Oggi', peso:'Peso', andamento:'Andamento'}[s];
+  $('titolo').textContent = {oggi:'Oggi', peso:'Peso', andamento:'Andamento', sveglie:'Sveglie'}[s];
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('qui', b.dataset.s === s));
   const c = $('contenuto');
   if (!nativa) { c.innerHTML = '<div class="scheda">Apri questa pagina dall’app MyWatch sul telefono.</div>'; return; }
+  if (s === 'sveglie') { schermataSveglie(c); return; }
   if (!dati) return;
   if (dati.stato === 'assente') { c.innerHTML = '<div class="scheda">Su questo telefono Health Connect manca o va aggiornato.</div>'; return; }
   if (dati.stato === 'errore') { c.innerHTML = `<div class="scheda">Non riesco a leggere i dati: ${esc(dati.dettaglio)}</div>`; return; }
@@ -104,11 +171,13 @@ if (nativa) {
   nativa.onmessage = e => {
     const m = JSON.parse(e.data);
     if (m.tipo === 'versione') { installata = m.codice; controlla(false); }
+    else if (m.tipo === 'sveglie') { sv = m; if (schermata() === 'sveglie') disegna(); }
     else if (m.tipo === 'aggiorna') { avviso = m.errore ? 'Scaricamento non riuscito: ' + m.errore : ''; disegna(); }
-    else { dati = m; disegna(); }
+    else { dati = m; if (schermata() !== 'sveglie') disegna(); }
   };
   nativa.postMessage('leggi');
   nativa.postMessage('versione');
+  manda({cmd:'sveglie'});
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 disegna();

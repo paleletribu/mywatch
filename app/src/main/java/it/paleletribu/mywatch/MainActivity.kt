@@ -2,6 +2,10 @@ package it.paleletribu.mywatch
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.RingtoneManager
+import android.os.Build
+import android.provider.OpenableColumns
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -11,6 +15,7 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -37,10 +42,51 @@ class MainActivity : ComponentActivity() {
     private lateinit var salute: Salute
     private var risposta: JavaScriptReplyProxy? = null
     private var scarico = false
+    private var provaInCorso = false
 
     private val permessi = registerForActivityResult(
         PermissionController.createRequestPermissionResultContract()
     ) { invia() }
+
+    private val permessoAvvisi = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { inviaSveglie() }
+
+    // Suonerie del telefono
+    private val scegliSuoneria = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { r ->
+        @Suppress("DEPRECATION")
+        val uri = r.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+        if (uri != null) {
+            val nome = RingtoneManager.getRingtone(this, uri)?.getTitle(this) ?: "Suoneria scelta"
+            Suono.scegliTrova(this, uri, nome)
+            inviaSveglie()
+        }
+    }
+
+    // Un file audio qualsiasi: ne tengo una copia dentro l'app
+    private val scegliFile = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) lifecycleScope.launch {
+            try {
+                val nome = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME),
+                    null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+                    ?: "File audio"
+                val copia = File(filesDir, "trova_telefono")
+                withContext(Dispatchers.IO) {
+                    contentResolver.openInputStream(uri)!!.use { entrata ->
+                        copia.outputStream().use { entrata.copyTo(it) }
+                    }
+                }
+                Suono.scegliTrova(this@MainActivity, Uri.fromFile(copia), nome)
+            } catch (_: Exception) {
+                // Il file non si apre: resta il suono di prima
+            }
+            inviaSveglie()
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(stato: Bundle?) {
@@ -66,6 +112,7 @@ class MainActivity : ComponentActivity() {
                         .put("codice", packageManager.getPackageInfo(packageName, 0).longVersionCode)
                         .toString())
                     "aggiorna" -> aggiorna()
+                    else -> comando(messaggio.data ?: return@addWebMessageListener)
                     "permessi" -> if (salute.disponibile()) permessi.launch(salute.richiesti) else invia()
                 }
             }
@@ -93,6 +140,45 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         invia()
+    }
+
+    // Comandi di sveglie e suoneria
+    private fun comando(testo: String) {
+        val m = try { JSONObject(testo) } catch (_: Exception) { return }
+        when (m.optString("cmd")) {
+            "sveglie" -> Sveglie.programmaTutte(this)
+            "salva" -> {
+                Sveglie.salva(this, m)
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(
+                        android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                    permessoAvvisi.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
+            "elimina" -> Sveglie.elimina(this, m.getInt("id"))
+            "suoneria" -> scegliSuoneria.launch(Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Suono.trova(this)))
+            "file" -> scegliFile.launch(arrayOf("audio/*"))
+            "prova" -> { Suono.parti(this, Suono.trova(this)); provaInCorso = true }
+            "ferma" -> { Suono.ferma(); provaInCorso = false }
+        }
+        inviaSveglie()
+    }
+
+    private fun inviaSveglie() {
+        val avvisi = getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()
+        risposta?.postMessage(JSONObject().put("tipo", "sveglie")
+            .put("lista", org.json.JSONArray(Sveglie.lista(this)))
+            .put("suono", Suono.nomeTrova(this))
+            .put("avvisi", avvisi)
+            .put("esatte", Sveglie.esatte(this))
+            .toString())
+    }
+
+    override fun onPause() {
+        // La prova del suono si ferma uscendo dall'app, tranne se sta suonando una sveglia
+        if (provaInCorso) { Suono.ferma(); provaInCorso = false }
+        super.onPause()
     }
 
     // Scarica il nuovo APK e apre l'installazione di Android
