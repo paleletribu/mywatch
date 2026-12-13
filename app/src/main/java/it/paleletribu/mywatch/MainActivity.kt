@@ -1,6 +1,7 @@
 package it.paleletribu.mywatch
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -10,6 +11,7 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.health.connect.client.PermissionController
@@ -17,15 +19,24 @@ import androidx.lifecycle.lifecycleScope
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 
 private const val ORIGINE = "https://paleletribu.github.io"
 private const val PAGINA = "$ORIGINE/mywatch/"
+// Indirizzo fisso: la pagina non può far scaricare altro
+private const val ULTIMO_APK = "https://github.com/paleletribu/mywatch/releases/latest/download/MyWatch.apk"
 
 class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
     private lateinit var salute: Salute
     private var risposta: JavaScriptReplyProxy? = null
+    private var scarico = false
 
     private val permessi = registerForActivityResult(
         PermissionController.createRequestPermissionResultContract()
@@ -51,6 +62,10 @@ class MainActivity : ComponentActivity() {
                 risposta = rispondi
                 when (messaggio.data) {
                     "leggi" -> invia()
+                    "versione" -> rispondi.postMessage(JSONObject().put("tipo", "versione")
+                        .put("codice", packageManager.getPackageInfo(packageName, 0).longVersionCode)
+                        .toString())
+                    "aggiorna" -> aggiorna()
                     "permessi" -> if (salute.disponibile()) permessi.launch(salute.richiesti) else invia()
                 }
             }
@@ -78,6 +93,41 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         invia()
+    }
+
+    // Scarica il nuovo APK e apre l'installazione di Android
+    private fun aggiorna() {
+        if (scarico) return
+        scarico = true
+        lifecycleScope.launch {
+            try {
+                val file = withContext(Dispatchers.IO) {
+                    val f = File(File(cacheDir, "agg").apply { mkdirs() }, "MyWatch.apk")
+                    val c = URL(ULTIMO_APK).openConnection() as HttpURLConnection
+                    c.connectTimeout = 20000
+                    c.readTimeout = 30000
+                    try {
+                        check(c.responseCode == 200) { "risposta ${c.responseCode}" }
+                        c.inputStream.use { entrata -> f.outputStream().use { entrata.copyTo(it) } }
+                    } finally { c.disconnect() }
+                    f
+                }
+                val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.file", file)
+                startActivity(Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                esito(null)
+            } catch (errore: Exception) {
+                esito(errore.message ?: errore.javaClass.simpleName)
+            } finally {
+                scarico = false
+            }
+        }
+    }
+
+    private fun esito(errore: String?) {
+        risposta?.postMessage(JSONObject().put("tipo", "aggiorna")
+            .put("errore", errore ?: JSONObject.NULL).toString())
     }
 
     private fun invia() {

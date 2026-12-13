@@ -22,9 +22,11 @@ jobs:
           test -n "$CHIAVE" || { echo "Manca il segreto CHIAVE_FIRMA"; exit 1; }
           echo "$CHIAVE" | base64 -d > chiave.jks
       - run: gradle assembleRelease --no-daemon
+      - name: Numero Mk
+        run: echo "MK=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)" >> "$GITHUB_ENV"
       - run: cp app/build/outputs/apk/release/app-release.apk MyWatch.apk
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: apk-${{ github.run_number }}
-          name: MyWatch
+          tag_name: mk-${{ env.MK }}
+          name: MyWatch Mk ${{ env.MK }}
           files: MyWatch.apk

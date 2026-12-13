@@ -1,5 +1,8 @@
 const nativa = window.MyWatchNative;
 let dati = null;
+let installata = null;   // numero Mk dell'APK sul telefono
+let nuova = 0;           // numero Mk dell'ultimo APK pubblicato
+let avviso = '';
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num = (v, d = 0) => v.toLocaleString('it-IT', {minimumFractionDigits:d, maximumFractionDigits:d});
@@ -14,6 +17,25 @@ function grafico(titolo, punti) {
   const linea = punti.map((v, i) => `${(i / (punti.length - 1) * 300).toFixed(1)},${(105 - (v - min) / giu * 90).toFixed(1)}`).join(' ');
   return `<div class="scheda"><div class="etichetta">${titolo} · da ${num(min, max % 1 ? 1 : 0)} a ${num(max, max % 1 ? 1 : 0)}</div>
     <svg viewBox="0 0 300 120" preserveAspectRatio="none"><polyline points="${linea}" fill="none" stroke="#4fd1c5" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>`;
+}
+
+async function controlla(aMano) {
+  if (installata === null) return;
+  if (aMano) { avviso = 'Controllo…'; disegna(); }
+  try {
+    const r = await fetch('https://api.github.com/repos/paleletribu/mywatch/releases/latest', {cache:'no-store'});
+    if (!r.ok) throw new Error();
+    nuova = Number((/^mk-(\d+)$/.exec((await r.json()).tag_name) || [])[1]) || 0;
+    avviso = aMano && nuova <= installata ? 'Hai già l’ultima versione.' : '';
+  } catch { avviso = aMano ? 'Non riesco a controllare. C’è internet?' : ''; }
+  disegna();
+}
+
+function riquadroAggiornamento() {
+  if (installata === null) return '';
+  const testo = avviso ? `<p class="etichetta">${esc(avviso)}</p>` : '';
+  if (nuova > installata) return `<div class="scheda">È pronta la <b>Mk ${nuova}</b>.<p><button id="aggiorna">Aggiorna</button></p>${testo}</div>`;
+  return `<p><button id="controlla" class="chiaro">Controlla aggiornamenti</button></p>${testo}`;
 }
 
 function disegna() {
@@ -52,8 +74,13 @@ function disegna() {
         grafico('Sonno (minuti)', serie('sonnoMin'));
     }
   }
+  if (s === 'oggi') c.insertAdjacentHTML('beforeend', riquadroAggiornamento());
   const p = $('permessi');
   if (p) p.onclick = () => nativa.postMessage('permessi');
+  const k = $('controlla');
+  if (k) k.onclick = () => controlla(true);
+  const a = $('aggiorna');
+  if (a) a.onclick = () => { avviso = 'Scarico il nuovo APK…'; nativa.postMessage('aggiorna'); disegna(); };
 }
 
 // Indietro: da una sezione si torna a Oggi, da Oggi si esce
@@ -67,8 +94,14 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
 addEventListener('popstate', disegna);
 if (location.hash) history.replaceState(null, '', location.pathname);
 if (nativa) {
-  nativa.onmessage = e => { dati = JSON.parse(e.data); disegna(); };
+  nativa.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.tipo === 'versione') { installata = m.codice; controlla(false); }
+    else if (m.tipo === 'aggiorna') { avviso = m.errore ? 'Scaricamento non riuscito: ' + m.errore : ''; disegna(); }
+    else { dati = m; disegna(); }
+  };
   nativa.postMessage('leggi');
+  nativa.postMessage('versione');
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 disegna();
