@@ -7,8 +7,11 @@ import android.os.Bundle
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.lifecycleScope
 import androidx.webkit.JavaScriptReplyProxy
@@ -34,7 +37,6 @@ class MainActivity : ComponentActivity() {
         salute = Salute(this)
         web = WebView(this)
         web.setBackgroundColor(Color.parseColor("#10151C"))
-        web.fitsSystemWindows = true
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.webViewClient = object : WebViewClient() {
@@ -53,7 +55,17 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        setContentView(web)
+        // Lascia libero lo spazio delle barre di sistema (in alto e in basso)
+        val cornice = FrameLayout(this)
+        cornice.setBackgroundColor(Color.parseColor("#10151C"))
+        cornice.addView(web)
+        ViewCompat.setOnApplyWindowInsetsListener(cornice) { vista, margini ->
+            val b = margini.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            vista.setPadding(b.left, b.top, b.right, b.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        setContentView(cornice)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (web.canGoBack()) web.goBack() else finish()
