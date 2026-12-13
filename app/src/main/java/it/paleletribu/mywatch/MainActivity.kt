@@ -112,8 +112,8 @@ class MainActivity : ComponentActivity() {
                         .put("codice", packageManager.getPackageInfo(packageName, 0).longVersionCode)
                         .toString())
                     "aggiorna" -> aggiorna()
-                    else -> comando(messaggio.data ?: return@addWebMessageListener)
                     "permessi" -> if (salute.disponibile()) permessi.launch(salute.richiesti) else invia()
+                    else -> comando(messaggio.data ?: return@addWebMessageListener)
                 }
             }
         }
