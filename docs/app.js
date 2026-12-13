@@ -20,22 +20,31 @@ function grafico(titolo, punti) {
 }
 
 async function controlla(aMano) {
-  if (installata === null) return;
-  if (aMano) { avviso = 'Controllo…'; disegna(); }
+  if (installata === null) {
+    if (aMano) { avviso = 'Per usare questo pulsante installa una volta l’ultimo APK dal link.'; disegna(); }
+    return;
+  }
+  if (aMano) { avviso = 'Controllo…'; nativa.postMessage('leggi'); disegna(); }
   try {
     const r = await fetch('https://api.github.com/repos/paleletribu/mywatch/releases/latest', {cache:'no-store'});
     if (!r.ok) throw new Error();
     nuova = Number((/^mk-(\d+)$/.exec((await r.json()).tag_name) || [])[1]) || 0;
-    avviso = aMano && nuova <= installata ? 'Hai già l’ultima versione.' : '';
+    if (nuova > installata && aMano) { scarica(); return; }
+    avviso = aMano ? 'È già tutto aggiornato.' : '';
   } catch { avviso = aMano ? 'Non riesco a controllare. C’è internet?' : ''; }
   disegna();
 }
 
+function scarica() {
+  avviso = 'Scarico il nuovo APK…';
+  nativa.postMessage('aggiorna');
+  disegna();
+}
+
 function riquadroAggiornamento() {
-  if (installata === null) return '';
-  const testo = avviso ? `<p class="etichetta">${esc(avviso)}</p>` : '';
-  if (nuova > installata) return `<div class="scheda">È pronta la <b>Mk ${nuova}</b>.<p><button id="aggiorna">Aggiorna</button></p>${testo}</div>`;
-  return `<p><button id="controlla" class="chiaro">Controlla aggiornamenti</button></p>${testo}`;
+  const pronta = installata !== null && nuova > installata ? `È pronta la <b>Mk ${nuova}</b>. ` : '';
+  return `<div>${pronta ? `<p>${pronta}</p>` : ''}<p><button id="aggiorna">Aggiorna</button></p>` +
+    (avviso ? `<p class="etichetta">${esc(avviso)}</p>` : '') + '</div>';
 }
 
 function disegna() {
@@ -77,10 +86,8 @@ function disegna() {
   if (s === 'oggi') c.insertAdjacentHTML('beforeend', riquadroAggiornamento());
   const p = $('permessi');
   if (p) p.onclick = () => nativa.postMessage('permessi');
-  const k = $('controlla');
-  if (k) k.onclick = () => controlla(true);
   const a = $('aggiorna');
-  if (a) a.onclick = () => { avviso = 'Scarico il nuovo APK…'; nativa.postMessage('aggiorna'); disegna(); };
+  if (a) a.onclick = () => controlla(true);
 }
 
 // Indietro: da una sezione si torna a Oggi, da Oggi si esce
