@@ -66,6 +66,7 @@ class Salute(private val contesto: Context) {
             if (sonno in dati) perGiorno(SleepSessionRecord.SLEEP_DURATION_TOTAL, "sonnoMin") { it.toMinutes() }
 
             esito.put("stato", "ok")
+            esito.put("mancanti", !dati.containsAll(listOf(passi, battito, sonno, peso, grasso)))
             esito.put("oggi", oggi.toString())
             esito.put("giorni", JSONArray(giorni.values.toList()))
             val pesate = if (peso in dati) tutti(client, WeightRecord::class) else emptyList()

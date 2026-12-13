@@ -35,7 +35,8 @@ function disegna() {
         scheda('Passi', oggi.passi != null ? num(oggi.passi) : '—') +
         scheda('Battito medio', oggi.battito != null ? oggi.battito + ' bpm' : '—') +
         scheda('Sonno', oggi.sonnoMin != null ? ore(oggi.sonnoMin) : '—') +
-        scheda('Peso', ultimo ? num(ultimo.valore, 1) + ' kg' : '—') + '</div>' + permessi;
+        scheda('Peso', ultimo ? num(ultimo.valore, 1) + ' kg' : '—') + '</div>' +
+        (dati.mancanti !== false ? permessi : '');
     } else if (s === 'peso') {
       const fat = dati.grasso[dati.grasso.length - 1];
       c.innerHTML = !ultimo ? '<div class="scheda">Nessuna pesata trovata.</div>' :
