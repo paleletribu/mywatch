@@ -12,7 +12,9 @@ import android.os.Bundle
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Button
 import android.widget.FrameLayout
+import android.view.Gravity
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -121,6 +123,17 @@ class MainActivity : ComponentActivity() {
         val cornice = FrameLayout(this)
         cornice.setBackgroundColor(Color.parseColor("#10151C"))
         cornice.addView(web)
+        // Pulsante nativo: trova-telefono, sveglie da importare, importatori
+        // file. Sta nell'APK, così funziona anche con la pagina web vecchia.
+        val strumenti = Button(this).apply {
+            text = "Strumenti"
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, StrumentiActivity::class.java))
+            }
+        }
+        cornice.addView(strumenti, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP or Gravity.END))
         ViewCompat.setOnApplyWindowInsetsListener(cornice) { vista, margini ->
             val b = margini.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
@@ -161,6 +174,9 @@ class MainActivity : ComponentActivity() {
             "file" -> scegliFile.launch(arrayOf("audio/*"))
             "prova" -> { Suono.parti(this, Suono.trova(this)); provaInCorso = true }
             "ferma" -> { Suono.ferma(); provaInCorso = false }
+            "strumenti" -> startActivity(Intent(this, StrumentiActivity::class.java))
+            "provaVideo" -> startActivity(Intent(this, TrovaTelefonoActivity::class.java))
+            "accessoNotifiche" -> TrovaTelefono.apriImpostazioni(this)
         }
         inviaSveglie()
     }
@@ -172,6 +188,10 @@ class MainActivity : ComponentActivity() {
             .put("suono", Suono.nomeTrova(this))
             .put("avvisi", avvisi)
             .put("esatte", Sveglie.esatte(this))
+            .put("prossimaSistema", Sveglie.prossimaSistema(this) ?: org.json.JSONObject.NULL)
+            .put("accessoNotifiche", TrovaTelefono.accessoConcesso(this))
+            .put("ultimoEventoTrova", TrovaTelefono.ultimoEvento(this))
+            .put("registriImportati", Importatori.totaleArchivio(this))
             .toString())
     }
 

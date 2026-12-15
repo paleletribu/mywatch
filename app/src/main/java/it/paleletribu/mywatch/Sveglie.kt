@@ -98,4 +98,30 @@ object Sveglie {
 
     fun esatte(c: Context) = android.os.Build.VERSION.SDK_INT < 31 ||
         c.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+
+    // Prossima sveglia di sistema (di solito dell'app Orologio): è l'unica
+    // che Android lascia leggere a un'altra app. Le altre sveglie già nel
+    // telefono non si possono elencare: vanno ricopiate una volta a mano
+    // (importazione assistita in Strumenti), poi le gestisce MyWatch.
+    fun prossimaSistema(c: Context): JSONObject? {
+        val info = c.getSystemService(AlarmManager::class.java).nextAlarmClock ?: return null
+        val quando = java.time.Instant.ofEpochMilli(info.triggerTime)
+            .atZone(ZoneId.systemDefault())
+        return JSONObject()
+            .put("ora", quando.hour)
+            .put("minuto", quando.minute)
+            .put("giorno", quando.dayOfWeek.value)
+            .put("quando", quando.toString())
+    }
+
+    // Importazione assistita: ricrea in MyWatch una sveglia già presente
+    // nel telefono (ora, giorni 1=lunedì..7=domenica, etichetta)
+    fun importa(c: Context, nome: String, ora: Int, minuto: Int, giorni: List<Int>) {
+        salva(c, JSONObject()
+            .put("nome", nome.ifBlank { "Sveglia importata" })
+            .put("ora", ora)
+            .put("minuto", minuto)
+            .put("giorni", JSONArray(giorni.filter { it in 1..7 }.distinct()))
+            .put("attiva", true))
+    }
 }

@@ -1,0 +1,174 @@
+package it.paleletribu.mywatch
+
+import android.content.Intent
+import android.graphics.Color
+import android.os.Bundle
+import android.provider.OpenableColumns
+import android.text.InputType
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+// Schermata nativa con le tre aggiunte: trova-telefono col video,
+// importazione assistita delle sveglie già nel telefono, importazione
+// di file esportati da Huawei Health / Zepp / Samsung / Garmin / Fitbit.
+// Stessa palette della pagina web (#10151C, schede #1A222C, accento #4FD1C5).
+class StrumentiActivity : ComponentActivity() {
+    private lateinit var statoTrova: TextView
+    private lateinit var statoSveglie: TextView
+    private lateinit var statoImporta: TextView
+    private val giorniScelti = mutableSetOf<Int>()
+
+    private val scegliFileImporta = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        statoImporta.text = "Importo…"
+        lifecycleScope.launch {
+            val esito = try {
+                val nome = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME),
+                    null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+                    ?: "export"
+                val contenuto = withContext(Dispatchers.IO) {
+                    contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+                }
+                withContext(Dispatchers.IO) { Importatori.importa(this@StrumentiActivity, nome, contenuto) }
+            } catch (e: Exception) {
+                statoImporta.text = "Importazione non riuscita: ${e.message ?: e.javaClass.simpleName}"
+                return@launch
+            }
+            val tipi = esito.perTipo.entries.joinToString(", ") { "${it.key}: ${it.value}" }
+            statoImporta.text = "Fonte: ${esito.fonte}\n" +
+                "Registri riconosciuti: ${esito.riconosciuti} " +
+                "(nuovi ${esito.nuovi}, già presenti ${esito.duplicati})\n" +
+                (if (tipi.isNotBlank()) "Per tipo — $tipi\n" else "") + esito.nota
+        }
+    }
+
+    override fun onCreate(stato: Bundle?) {
+        super.onCreate(stato)
+        val colonna = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#10151C"))
+            setPadding(48, 48, 48, 48)
+        }
+        fun titolo(t: String) = TextView(this).apply {
+            text = t; textSize = 22f; setTextColor(Color.WHITE)
+            setPadding(0, 40, 0, 12)
+        }
+        fun testo(t: String) = TextView(this).apply {
+            text = t; textSize = 16f; setTextColor(Color.parseColor("#C7D2DC"))
+            setPadding(0, 8, 0, 8)
+        }
+        fun tasto(t: String, azione: () -> Unit) = Button(this).apply {
+            text = t; textSize = 16f
+            setOnClickListener { azione() }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                .apply { topMargin = 12 }
+        }
+        fun campo(suggerimento: String, tipo: Int = InputType.TYPE_CLASS_TEXT) = EditText(this).apply {
+            hint = suggerimento; inputType = tipo
+            setTextColor(Color.WHITE); setHintTextColor(Color.parseColor("#93A1B0"))
+        }
+
+        // --- Trova telefono ---
+        colonna.addView(titolo("Trova telefono"))
+        colonna.addView(testo(
+            "Quando dall'orologio cerchi il telefono, MyWatch ascolta la notifica " +
+            "che compare sul telefono e fa partire il video del vetro opaco a tutto " +
+            "schermo, con volume alto e vibrazione.\n" +
+            "Serve il permesso «accesso alle notifiche»: Android lo concede solo " +
+            "dalle impostazioni. Se il trova-telefono dell'orologio non fa comparire " +
+            "nessuna notifica sul telefono, il video non parte da solo: in quel caso " +
+            "sotto non vedrai nessun evento rilevato."))
+        statoTrova = testo("")
+        colonna.addView(statoTrova)
+        colonna.addView(tasto("Apri impostazioni accesso notifiche") {
+            TrovaTelefono.apriImpostazioni(this)
+        })
+        colonna.addView(tasto("Prova il video") {
+            startActivity(Intent(this, TrovaTelefonoActivity::class.java))
+        })
+
+        // --- Sveglie già nel telefono ---
+        colonna.addView(titolo("Sveglie già nel telefono"))
+        colonna.addView(testo(
+            "Android non consente a MyWatch di leggere tutte le sveglie dell'app " +
+            "Orologio: si vede solo la prossima che suonerà. Le altre si ricopiano " +
+            "una volta sola qui sotto, poi le gestisce MyWatch insieme alle sue."))
+        statoSveglie = testo("")
+        colonna.addView(statoSveglie)
+        val etichetta = campo("Etichetta (es. Lodi)")
+        val ora = campo("Ora (0-23)", InputType.TYPE_CLASS_NUMBER)
+        val minuto = campo("Minuto (0-59)", InputType.TYPE_CLASS_NUMBER)
+        colonna.addView(etichetta); colonna.addView(ora); colonna.addView(minuto)
+        val nomiGiorni = listOf("Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom")
+        val rigaGiorni = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        nomiGiorni.forEachIndexed { i, nome ->
+            rigaGiorni.addView(CheckBox(this).apply {
+                text = nome; setTextColor(Color.WHITE)
+                setOnCheckedChangeListener { _, scelto ->
+                    if (scelto) giorniScelti += i + 1 else giorniScelti -= i + 1
+                }
+            })
+        }
+        colonna.addView(rigaGiorni)
+        colonna.addView(testo("Senza giorni selezionati suona una volta sola."))
+        colonna.addView(tasto("Importa questa sveglia in MyWatch") {
+            val o = ora.text.toString().toIntOrNull()
+            val m = minuto.text.toString().toIntOrNull()
+            if (o == null || m == null || o !in 0..23 || m !in 0..59) {
+                statoSveglie.text = "Scrivi ora (0-23) e minuto (0-59) della sveglia da importare."
+            } else {
+                Sveglie.importa(this, etichetta.text.toString().trim(), o, m, giorniScelti.toList())
+                statoSveglie.text = "Importata: %02d:%02d %s. Ora è tra le sveglie di MyWatch."
+                    .format(o, m, etichetta.text.toString().trim())
+                aggiornaStati()
+            }
+        })
+
+        // --- Importa dati da altri orologi/app ---
+        colonna.addView(titolo("Importa dati (Huawei, Zepp, Samsung, Garmin, Fitbit)"))
+        colonna.addView(testo(
+            "Scegli il file esportato dall'app dell'orologio o della bilancia " +
+            "(CSV, JSON o ZIP). MyWatch riconosce passi, battito, sonno, peso, " +
+            "massa grassa, distanza e calorie, li salva nel suo archivio locale " +
+            "senza doppioni e conserva anche il file originale. Se il formato " +
+            "non si riconosce, lo segnala e non inventa dati."))
+        statoImporta = testo("Archivio locale: ${Importatori.totaleArchivio(this)} registri.")
+        colonna.addView(statoImporta)
+        colonna.addView(tasto("Scegli file da importare") {
+            scegliFileImporta.launch(arrayOf("*/*"))
+        })
+
+        setContentView(ScrollView(this).apply { addView(colonna) })
+    }
+
+    override fun onResume() {
+        super.onResume()
+        aggiornaStati()
+    }
+
+    private fun aggiornaStati() {
+        if (!::statoTrova.isInitialized) return
+        statoTrova.text = "Accesso alle notifiche: " +
+            (if (TrovaTelefono.accessoConcesso(this)) "concesso" else "NON concesso") +
+            "\nUltimo evento rilevato: ${TrovaTelefono.ultimoEvento(this)}"
+        val prossima = Sveglie.prossimaSistema(this)
+        val base = if (prossima == null) "Prossima sveglia di sistema: nessuna attiva."
+            else "Prossima sveglia di sistema: %02d:%02d (giorno %d della settimana)."
+                .format(prossima.getInt("ora"), prossima.getInt("minuto"), prossima.getInt("giorno"))
+        if (!statoSveglie.text.startsWith("Importata")) statoSveglie.text = base
+    }
+}

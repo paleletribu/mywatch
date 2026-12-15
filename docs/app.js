@@ -61,7 +61,7 @@ function quandoSuona(g) {
 }
 
 function schermataSveglie(c) {
-  if (!sv) { c.innerHTML = '<div class="scheda">Per le sveglie serve la Mk 6: tocca <b>Aggiorna</b> in Oggi.</div>'; return; }
+  if (!sv) { c.innerHTML = '<div class="scheda">Per le sveglie serve la Mk 7: tocca <b>Aggiorna</b> in Oggi.</div>'; return; }
   bozza = bozza || vuota();
   const attenzione = !sv.esatte ? 'Consenti “Sveglie e promemoria” a MyWatch nelle impostazioni del telefono.'
     : !sv.avvisi ? 'Le notifiche di MyWatch sono spente: accendile, altrimenti la sveglia non compare.' : '';
@@ -81,7 +81,12 @@ function schermataSveglie(c) {
       <button id="salva">Salva</button> ${bozza.id ? '<button id="annulla" class="chiaro">Annulla</button>' : ''}</div>
     <div class="scheda"><b>Suoneria “Trova telefono”</b><p>${esc(sv.suono)}</p>
       <p><button id="suoneria" class="chiaro">Scegli suoneria</button> <button id="file" class="chiaro">Scegli un file</button></p>
-      <button id="prova">Prova</button> <button id="ferma" class="chiaro">Ferma</button></div>`;
+      <button id="prova">Prova</button> <button id="ferma" class="chiaro">Ferma</button></div>
+    <div class="scheda"><b>Trova telefono, sveglie da importare, dati da altri orologi</b>
+      <p class="etichetta">Video del vetro opaco quando l'orologio cerca il telefono,
+      ricopia assistita delle sveglie già nel telefono, importazione file
+      Huawei/Zepp/Samsung/Garmin/Fitbit.</p>
+      <button id="strumenti">Apri Strumenti</button></div>`;
 
   const su = (sel, f) => c.querySelectorAll(sel).forEach(e => e.onclick = () => f(e));
   const trova = id => sv.lista.find(s => s.id === Number(id));
@@ -110,7 +115,7 @@ function schermataSveglie(c) {
     bozza = null; manda(s);
   });
   su('#annulla', () => { bozza = null; disegna(); });
-  for (const cmd of ['suoneria', 'file', 'prova', 'ferma']) su('#' + cmd, () => manda({cmd}));
+  for (const cmd of ['suoneria', 'file', 'prova', 'ferma', 'strumenti']) su('#' + cmd, () => manda({cmd}));
 }
 
 function disegna() {

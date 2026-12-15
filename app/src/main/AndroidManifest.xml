@@ -39,8 +39,21 @@
         </activity-alias>
         <activity android:name=".SvegliaActivity" android:exported="false"
             android:excludeFromRecents="true" android:launchMode="singleInstance" android:taskAffinity=""/>
+        <activity android:name=".TrovaTelefonoActivity" android:exported="false"
+            android:excludeFromRecents="true" android:launchMode="singleInstance" android:taskAffinity=""
+            android:showWhenLocked="true" android:turnScreenOn="true"/>
+        <activity android:name=".StrumentiActivity" android:exported="false"/>
         <service android:name=".SvegliaService" android:exported="false"
             android:foregroundServiceType="mediaPlayback"/>
+        <!-- Ascolta la notifica del "trova telefono" dell'orologio;
+             il permesso si concede dalle impostazioni di Android -->
+        <service android:name=".AscoltoNotifiche" android:exported="false"
+            android:label="Trova telefono MyWatch"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService"/>
+            </intent-filter>
+        </service>
         <receiver android:name=".Ricevitore" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
