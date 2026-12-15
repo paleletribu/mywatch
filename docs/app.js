@@ -3,6 +3,7 @@ let dati = null;
 let installata = null;   // numero Mk dell'APK sul telefono
 let nuova = 0;           // numero Mk dell'ultimo APK pubblicato
 let avviso = '';
+let progresso = null;    // download dell'APK in corso: {letti, totale} in byte
 let ambito = 30; // giorni mostrati in Andamento (0 = tutto)
 let sv = null;                       // sveglie e suoneria, dall'APK
 let bozza = null;                    // sveglia che si sta scrivendo
@@ -50,6 +51,7 @@ function grafico(titolo, punti, colore = '#2dd4bf') {
 }
 
 async function controlla(aMano) {
+  if (progresso) return;  // download già in corso
   if (installata === null) {
     if (aMano) { avviso = 'Per usare questo pulsante installa una volta l’ultimo APK dal link.'; disegna(); }
     return;
@@ -67,14 +69,36 @@ async function controlla(aMano) {
 
 function scarica() {
   avviso = 'Scarico il nuovo APK…';
+  progresso = {letti: 0, totale: 0};
   nativa.postMessage('aggiorna');
   disegna();
 }
 
+const MB = n => (n / 1048576).toLocaleString('it-IT', {maximumFractionDigits: 1});
+function testoProgresso() {
+  const {letti, totale} = progresso;
+  if (totale > 0 && letti >= totale) return 'Scaricato (' + MB(totale) + ' MB). Avvio l’installazione…';
+  return totale > 0 ? `Scarico… ${Math.floor(letti / totale * 100)}% · ${MB(letti)} di ${MB(totale)} MB`
+    : (letti ? `Scarico… ${MB(letti)} MB` : 'Mi collego a GitHub…');
+}
+function riquadroProgresso() {
+  const noto = progresso.totale > 0;
+  const perc = noto ? Math.min(100, Math.floor(progresso.letti / progresso.totale * 100)) : 0;
+  return '<div id="scarico">' + (noto ? `<div class="barra"><div id="barra-i" style="width:${perc}%"></div></div>` : '') +
+    `<p class="etichetta"><span class="rotella"></span><span id="barra-t">${testoProgresso()}</span></p></div>`;
+}
+function aggiornaProgresso() {
+  if (schermata() !== 'oggi') return;
+  const i = $('barra-i'), t = $('barra-t');
+  if (!t || (progresso.totale > 0 && !i) || (!progresso.totale && i)) { disegna(); return; }
+  if (i) i.style.width = Math.min(100, Math.floor(progresso.letti / progresso.totale * 100)) + '%';
+  t.textContent = testoProgresso();
+}
+
 function riquadroAggiornamento() {
   const pronta = installata !== null && nuova > installata ? `È pronta la <b>Mk ${nuova}</b>. ` : '';
-  return `<div>${pronta ? `<p>${pronta}</p>` : ''}<p><button id="aggiorna">Aggiorna</button></p>` +
-    (avviso ? `<p class="etichetta">${esc(avviso)}</p>` : '') + '</div>';
+  return `<div>${pronta ? `<p>${pronta}</p>` : ''}<p><button id="aggiorna"${progresso ? ' disabled' : ''}>Aggiorna</button></p>` +
+    (progresso ? riquadroProgresso() : avviso ? `<p class="etichetta">${esc(avviso)}</p>` : '') + '</div>';
 }
 
 function quandoSuona(g) {
@@ -255,7 +279,8 @@ if (nativa) {
     const m = JSON.parse(e.data);
     if (m.tipo === 'versione') { installata = m.codice; controlla(false); }
     else if (m.tipo === 'sveglie') { sv = m; if (schermata() === 'sveglie') disegna(); }
-    else if (m.tipo === 'aggiorna') { avviso = !m.errore ? '' : m.errore === 'permesso'
+    else if (m.tipo === 'scarico') { progresso = m; aggiornaProgresso(); }
+    else if (m.tipo === 'aggiorna') { progresso = null; avviso = !m.errore ? '' : m.errore === 'permesso'
       ? 'Prima consenti a MyWatch di installare aggiornamenti (ho aperto le impostazioni), poi torna qui e tocca di nuovo Aggiorna.'
       : 'Scaricamento non riuscito: ' + m.errore; disegna(); }
     else { dati = m; if (schermata() !== 'sveglie') disegna(); }

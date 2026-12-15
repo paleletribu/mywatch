@@ -218,7 +218,21 @@ class MainActivity : ComponentActivity() {
                     c.readTimeout = 30000
                     try {
                         check(c.responseCode == 200) { "risposta ${c.responseCode}" }
-                        c.inputStream.use { entrata -> f.outputStream().use { entrata.copyTo(it) } }
+                        val totale = c.contentLengthLong
+                        c.inputStream.use { entrata -> f.outputStream().use { uscita ->
+                            val blocco = ByteArray(32768)
+                            var letti = 0L
+                            var ultimo = 0L
+                            while (true) {
+                                val n = entrata.read(blocco)
+                                if (n < 0) break
+                                uscita.write(blocco, 0, n)
+                                letti += n
+                                val ora = System.currentTimeMillis()
+                                if (ora - ultimo > 150) { ultimo = ora; avanzamento(letti, totale) }
+                            }
+                            avanzamento(letti, totale)
+                        } }
                     } finally { c.disconnect() }
                     f
                 }
@@ -232,6 +246,16 @@ class MainActivity : ComponentActivity() {
             } finally {
                 scarico = false
             }
+        }
+    }
+
+    // Avanzamento del download, per la barra nella pagina
+    private fun avanzamento(letti: Long, totale: Long) {
+        runOnUiThread {
+            try {
+                risposta?.postMessage(JSONObject().put("tipo", "scarico")
+                    .put("letti", letti).put("totale", totale).toString())
+            } catch (_: Exception) { }
         }
     }
 

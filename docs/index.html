@@ -57,6 +57,11 @@ h1{font-size:24px;margin:0;letter-spacing:-.02em}
 .delta{font-size:13px;margin-top:4px;color:var(--accento);font-weight:600}
 .riga{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--bordo)}
 .riga:last-child{border-bottom:0}
+.barra{height:10px;border-radius:999px;background:var(--carta2);border:1px solid var(--bordo);overflow:hidden;margin:8px 0}
+.barra>div{height:100%;background:var(--grad);border-radius:999px;transition:width .2s}
+.rotella{display:inline-block;width:14px;height:14px;border:3px solid var(--bordo);border-top-color:var(--accento);border-radius:50%;animation:gira .8s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes gira{to{transform:rotate(360deg)}}
+button:disabled{opacity:.55}
 button{background:var(--grad);color:var(--su-accento);border:0;border-radius:14px;padding:13px 20px;
  font:700 16px system-ui;box-shadow:0 8px 20px var(--ombra);cursor:pointer}
 button.chiaro{background:var(--carta2);color:var(--accento);box-shadow:none;border:1px solid var(--bordo)}
@@ -86,7 +91,7 @@ main{animation:entra .25s ease}
  <button id="tema" title="Tema chiaro / scuro / automatico" aria-label="Cambia tema">◐</button>
 </header>
 <main id="contenuto">Carico i dati…</main>
-<footer>CxAdGeM_Fp · Mk 21</footer>
+<footer>CxAdGeM_Fp · Mk 22</footer>
 <nav>
 <button data-s="oggi"><span>🏠</span>Oggi</button><button data-s="peso"><span>⚖️</span>Peso</button><button data-s="andamento"><span>📈</span>Andamento</button><button data-s="sveglie"><span>⏰</span>Sveglie</button>
 </nav>
