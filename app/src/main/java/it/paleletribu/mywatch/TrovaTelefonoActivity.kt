@@ -41,10 +41,12 @@ class TrovaTelefonoActivity : Activity() {
             Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = 64 })
         setContentView(pagina)
 
-        val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        volumePrima = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
-        audio.setStreamVolume(AudioManager.STREAM_MUSIC,
-            audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC), 0)
+        try {
+            val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            volumePrima = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC,
+                audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC), 0)
+        } catch (_: Exception) { }
 
         v.setVideoURI(Uri.parse("android.resource://$packageName/${R.raw.trova_telefono}"))
         v.setOnPreparedListener { lettore ->
@@ -54,16 +56,20 @@ class TrovaTelefonoActivity : Activity() {
         }
         v.setOnErrorListener { _, _, _ -> true }
 
-        getSystemService(Vibrator::class.java)
-            .vibrate(VibrationEffect.createWaveform(longArrayOf(0, 400, 200, 400, 200, 400, 800), 0))
+        try {
+            getSystemService(Vibrator::class.java)
+                ?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 400, 200, 400, 200, 400, 800), 0))
+        } catch (_: Exception) { }
     }
 
     override fun onDestroy() {
-        video?.stopPlayback()
-        getSystemService(Vibrator::class.java).cancel()
+        try { video?.stopPlayback() } catch (_: Exception) { }
+        try { getSystemService(Vibrator::class.java)?.cancel() } catch (_: Exception) { }
         if (volumePrima >= 0) {
-            (getSystemService(Context.AUDIO_SERVICE) as AudioManager)
-                .setStreamVolume(AudioManager.STREAM_MUSIC, volumePrima, 0)
+            try {
+                (getSystemService(Context.AUDIO_SERVICE) as AudioManager)
+                    .setStreamVolume(AudioManager.STREAM_MUSIC, volumePrima, 0)
+            } catch (_: Exception) { }
         }
         super.onDestroy()
     }
