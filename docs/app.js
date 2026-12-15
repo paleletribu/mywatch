@@ -15,15 +15,27 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':
 const num = (v, d = 0) => v.toLocaleString('it-IT', {minimumFractionDigits:d, maximumFractionDigits:d});
 const giorno = s => s.slice(8) + '/' + s.slice(5, 7) + '/' + s.slice(2, 4);
 const schermata = () => ['peso','andamento','sveglie'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'oggi';
-const scheda = (nome, valore) => `<div class="scheda"><div class="etichetta">${nome}</div><div class="numero">${valore}</div></div>`;
+const scheda = (nome, valore, icona = '', classe = '', delta = '') =>
+  `<div class="scheda">${icona ? `<div class="icona ${classe}">${icona}</div>` : ''}` +
+  `<div class="etichetta">${nome}</div><div class="numero">${valore}</div>` +
+  (delta ? `<div class="delta">${delta}</div>` : '') + '</div>';
 const ore = m => Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0');
 
-function grafico(titolo, punti) {
+let grafici = 0;
+function grafico(titolo, punti, colore = '#2dd4bf') {
   if (punti.length < 2) return `<div class="scheda"><div class="etichetta">${titolo}</div>Servono almeno due valori.</div>`;
   const min = Math.min(...punti), max = Math.max(...punti), giu = max - min || 1;
-  const linea = punti.map((v, i) => `${(i / (punti.length - 1) * 300).toFixed(1)},${(105 - (v - min) / giu * 90).toFixed(1)}`).join(' ');
+  const xy = punti.map((v, i) => [(i / (punti.length - 1) * 300), (112 - (v - min) / giu * 94)]);
+  const linea = xy.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const id = 'g' + (++grafici), [lx, ly] = xy[xy.length - 1];
   return `<div class="scheda"><div class="etichetta">${titolo} · da ${num(min, max % 1 ? 1 : 0)} a ${num(max, max % 1 ? 1 : 0)}</div>
-    <svg viewBox="0 0 300 120" preserveAspectRatio="none"><polyline points="${linea}" fill="none" stroke="#4fd1c5" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>`;
+    <svg viewBox="0 0 300 130" preserveAspectRatio="none">
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="${colore}" stop-opacity=".4"/><stop offset="1" stop-color="${colore}" stop-opacity="0"/>
+    </linearGradient></defs>
+    <path d="M${linea.replaceAll(' ', ' L')} L300,130 L0,130 Z" fill="url(#${id})"/>
+    <polyline points="${linea}" fill="none" stroke="${colore}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4" fill="${colore}"/></svg></div>`;
 }
 
 async function controlla(aMano) {
@@ -135,24 +147,27 @@ function disegna() {
     const pesi = dati.pesi, ultimo = pesi[pesi.length - 1], prima = pesi[pesi.length - 2];
     if (s === 'oggi') {
       c.innerHTML = '<div class="griglia">' +
-        scheda('Passi', oggi.passi != null ? num(oggi.passi) : '—') +
-        scheda('Battito medio', oggi.battito != null ? oggi.battito + ' bpm' : '—') +
-        scheda('Sonno', oggi.sonnoMin != null ? ore(oggi.sonnoMin) : '—') +
-        scheda('Peso', ultimo ? num(ultimo.valore, 1) + ' kg' : '—') + '</div>' +
+        scheda('Passi', oggi.passi != null ? num(oggi.passi) : '—', '👣', 'i-passi') +
+        scheda('Battito medio', oggi.battito != null ? oggi.battito + ' <small>bpm</small>' : '—', '❤️', 'i-cuore') +
+        scheda('Sonno', oggi.sonnoMin != null ? ore(oggi.sonnoMin) : '—', '🌙', 'i-sonno') +
+        scheda('Peso', ultimo ? num(ultimo.valore, 1) + ' <small>kg</small>' : '—', '⚖️', 'i-peso',
+          ultimo && prima ? (ultimo.valore <= prima.valore ? '▼ ' : '▲ ') +
+            num(Math.abs(ultimo.valore - prima.valore), 1) + ' kg dall\'ultima' : '') + '</div>' +
         (dati.mancanti !== false ? permessi : '');
     } else if (s === 'peso') {
       const fat = dati.grasso[dati.grasso.length - 1];
       c.innerHTML = !ultimo ? '<div class="scheda">Nessuna pesata trovata.</div>' :
-        '<div class="griglia">' + scheda('Ultima pesata', num(ultimo.valore, 1) + ' kg') +
-        scheda('Differenza', prima ? (ultimo.valore > prima.valore ? '+' : '') + num(ultimo.valore - prima.valore, 1) + ' kg' : '—') +
-        scheda('Massa grassa', fat ? num(fat.valore, 1) + ' %' : '—') + '</div><br>' +
-        grafico('Storico (kg)', pesi.map(p => p.valore)) +
+        '<div class="griglia">' + scheda('Ultima pesata', num(ultimo.valore, 1) + ' <small>kg</small>', '⚖️', 'i-peso') +
+        scheda('Differenza', prima ? (ultimo.valore > prima.valore ? '+' : '') + num(ultimo.valore - prima.valore, 1) + ' <small>kg</small>' : '—', '📉', 'i-cuore') +
+        scheda('Massa grassa', fat ? num(fat.valore, 1) + ' <small>%</small>' : '—', '🧬', 'i-sonno') + '</div><br>' +
+        grafico('Storico (kg)', pesi.map(p => p.valore), '#38bdf8') +
         '<div class="scheda">' + pesi.slice().reverse().map(p => `<div class="riga"><span>${giorno(p.data)}</span><b>${num(p.valore, 1)} kg</b></div>`).join('') + '</div>';
     } else {
       const serie = k => dati.giorni.filter(g => g[k] != null).map(g => g[k]);
       c.innerHTML = '<p class="etichetta">Ultimi 30 giorni, solo i giorni con dati</p>' +
-        grafico('Passi', serie('passi')) + grafico('Battito medio (bpm)', serie('battito')) +
-        grafico('Sonno (minuti)', serie('sonnoMin'));
+        grafico('👣 Passi', serie('passi'), '#2dd4bf') +
+        grafico('❤️ Battito medio (bpm)', serie('battito'), '#fb7185') +
+        grafico('🌙 Sonno (minuti)', serie('sonnoMin'), '#a78bfa');
     }
   }
   if (s === 'oggi') c.insertAdjacentHTML('beforeend', riquadroAggiornamento());
