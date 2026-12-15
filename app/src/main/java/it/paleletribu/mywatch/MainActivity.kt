@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.media.RingtoneManager
 import android.os.Build
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -195,6 +196,18 @@ class MainActivity : ComponentActivity() {
     // Scarica il nuovo APK e apre l'installazione di Android
     private fun aggiorna() {
         if (scarico) return
+        // Senza il permesso «installa app sconosciute» Android (soprattutto su Xiaomi)
+        // non mostra nulla: si apre la pagina giusta delle impostazioni.
+        if (!packageManager.canRequestPackageInstalls()) {
+            try {
+                startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:$packageName")))
+            } catch (_: Exception) {
+                startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+            }
+            esito("permesso")
+            return
+        }
         scarico = true
         lifecycleScope.launch {
             try {

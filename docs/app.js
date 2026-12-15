@@ -213,7 +213,9 @@ if (nativa) {
     const m = JSON.parse(e.data);
     if (m.tipo === 'versione') { installata = m.codice; controlla(false); }
     else if (m.tipo === 'sveglie') { sv = m; if (schermata() === 'sveglie') disegna(); }
-    else if (m.tipo === 'aggiorna') { avviso = m.errore ? 'Scaricamento non riuscito: ' + m.errore : ''; disegna(); }
+    else if (m.tipo === 'aggiorna') { avviso = !m.errore ? '' : m.errore === 'permesso'
+      ? 'Prima consenti a MyWatch di installare aggiornamenti (ho aperto le impostazioni), poi torna qui e tocca di nuovo Aggiorna.'
+      : 'Scaricamento non riuscito: ' + m.errore; disegna(); }
     else { dati = m; if (schermata() !== 'sveglie') disegna(); }
   };
   nativa.postMessage('leggi');
