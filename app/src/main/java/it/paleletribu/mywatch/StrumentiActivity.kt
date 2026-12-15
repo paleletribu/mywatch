@@ -14,6 +14,8 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -114,16 +116,19 @@ class StrumentiActivity : ComponentActivity() {
         val minuto = campo("Minuto (0-59)", InputType.TYPE_CLASS_NUMBER)
         colonna.addView(etichetta); colonna.addView(ora); colonna.addView(minuto)
         val nomiGiorni = listOf("Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom")
-        val rigaGiorni = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        // Due righe (4 + 3) con colonne di pari larghezza: su schermo stretto
+        // i sette giorni in fila si spezzavano ("Dom" andava a capo).
+        val righeGiorni = listOf(LinearLayout(this), LinearLayout(this))
+        righeGiorni.forEach { it.orientation = LinearLayout.HORIZONTAL; colonna.addView(it) }
         nomiGiorni.forEachIndexed { i, nome ->
-            rigaGiorni.addView(CheckBox(this).apply {
-                text = nome; setTextColor(Color.WHITE)
+            righeGiorni[if (i < 4) 0 else 1].addView(CheckBox(this).apply {
+                text = nome; setTextColor(Color.WHITE); maxLines = 1
                 setOnCheckedChangeListener { _, scelto ->
                     if (scelto) giorniScelti += i + 1 else giorniScelti -= i + 1
                 }
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
         }
-        colonna.addView(rigaGiorni)
         colonna.addView(testo("Senza giorni selezionati suona una volta sola."))
         colonna.addView(tasto("Importa questa sveglia in MyWatch") {
             val o = ora.text.toString().toIntOrNull()
@@ -152,7 +157,20 @@ class StrumentiActivity : ComponentActivity() {
             scegliFileImporta.launch(arrayOf("*/*"))
         })
 
-        setContentView(ScrollView(this).apply { addView(colonna) })
+        // Android 15 disegna sotto le barre di sistema: si lascia spazio sopra
+        // (stato) e sotto (tasti di navigazione), così nulla si sovrappone.
+        val scorrevole = ScrollView(this).apply {
+            setBackgroundColor(Color.parseColor("#10151C"))
+            clipToPadding = false
+            addView(colonna)
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(scorrevole) { vista, margini ->
+            val b = margini.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            vista.setPadding(b.left, b.top, b.right, b.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        setContentView(scorrevole)
     }
 
     override fun onResume() {
