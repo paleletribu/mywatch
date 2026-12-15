@@ -3,6 +3,7 @@ let dati = null;
 let installata = null;   // numero Mk dell'APK sul telefono
 let nuova = 0;           // numero Mk dell'ultimo APK pubblicato
 let avviso = '';
+let ambito = 30; // giorni mostrati in Andamento (0 = tutto)
 let sv = null;                       // sveglie e suoneria, dall'APK
 let bozza = null;                    // sveglia che si sta scrivendo
 let daEliminare = 0;
@@ -161,16 +162,26 @@ function disegna() {
         scheda('Differenza', prima ? (ultimo.valore > prima.valore ? '+' : '') + num(ultimo.valore - prima.valore, 1) + ' <small>kg</small>' : '—', '📉', 'i-cuore') +
         scheda('Massa grassa', fat ? num(fat.valore, 1) + ' <small>%</small>' : '—', '🧬', 'i-sonno') + '</div><br>' +
         grafico('Storico (kg)', pesi.map(p => p.valore), '#38bdf8') +
-        '<div class="scheda">' + pesi.slice().reverse().map(p => `<div class="riga"><span>${giorno(p.data)}</span><b>${num(p.valore, 1)} kg</b></div>`).join('') + '</div>';
+        '<div class="scheda">' + pesi.slice(-100).reverse().map(p => `<div class="riga"><span>${giorno(p.data)}</span><b>${num(p.valore, 1)} kg</b></div>`).join('') + (pesi.length > 100 ? `<p class="etichetta">Ultime 100 di ${pesi.length} pesate (il grafico le mostra tutte)</p>` : '') + '</div>';
     } else {
-      const serie = k => dati.giorni.filter(g => g[k] != null).map(g => g[k]);
-      c.innerHTML = '<p class="etichetta">Ultimi 30 giorni, solo i giorni con dati</p>' +
+      const dal = ambito ? new Date(new Date(dati.oggi).getTime() - (ambito - 1) * 864e5).toISOString().slice(0, 10) : '';
+      const giorniAmbito = dati.giorni.filter(g => g.data >= dal);
+      const serie = k => giorniAmbito.filter(g => g[k] != null).map(g => g[k]);
+      const scelte = [[30, '30 giorni'], [365, '1 anno'], [0, 'Tutto']];
+      c.innerHTML = '<p>' + scelte.map(([n, t]) =>
+          `<button class="piccolo ${ambito === n ? '' : 'chiaro'}" data-ambito="${n}">${t}</button>`).join('') + '</p>' +
+        `<p class="etichetta">${giorniAmbito.length} giorni con dati nel periodo</p>` +
         grafico('👣 Passi', serie('passi'), '#2dd4bf') +
         grafico('❤️ Battito medio (bpm)', serie('battito'), '#fb7185') +
         grafico('🌙 Sonno (minuti)', serie('sonnoMin'), '#a78bfa');
+      c.querySelectorAll('[data-ambito]').forEach(b => b.onclick = () => { ambito = +b.dataset.ambito; disegna(); });
     }
   }
-  if (s === 'oggi') c.insertAdjacentHTML('beforeend', riquadroAggiornamento());
+  if (s === 'oggi') {
+    c.insertAdjacentHTML('beforeend', '<p><button id="importa" class="chiaro">Importa dati storici (Zepp, Huawei…)</button></p>');
+    c.insertAdjacentHTML('beforeend', riquadroAggiornamento());
+    $('importa').onclick = () => manda({cmd:'strumenti'});
+  }
   const p = $('permessi');
   if (p) p.onclick = () => nativa.postMessage('permessi');
   const a = $('aggiorna');

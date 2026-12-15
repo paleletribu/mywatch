@@ -36,11 +36,13 @@ class Salute(private val contesto: Context) {
 
     suspend fun leggi(): String {
         val esito = JSONObject()
-        if (!disponibile()) return esito.put("stato", "assente").toString()
+        // Dati locali: importazioni (Zepp, Huawei...) e pesate dalla bilancia
+        val locali = Importatori.totaleArchivio(contesto) > 0 || Bilancia.totale(contesto) > 0
+        if (!disponibile() && !locali) return esito.put("stato", "assente").toString()
         return try {
-            val client = HealthConnectClient.getOrCreate(contesto)
-            val dati = client.permissionController.getGrantedPermissions()
-            if (listOf(passi, battito, sonno, peso, grasso).none { it in dati })
+            val client by lazy { HealthConnectClient.getOrCreate(contesto) }
+            val dati = if (disponibile()) client.permissionController.getGrantedPermissions() else emptySet()
+            if (listOf(passi, battito, sonno, peso, grasso).none { it in dati } && !locali)
                 return esito.put("stato", "permessi").toString()
 
             val oggi = LocalDate.now()
@@ -66,17 +68,27 @@ class Salute(private val contesto: Context) {
             if (sonno in dati) perGiorno(SleepSessionRecord.SLEEP_DURATION_TOTAL, "sonnoMin") { it.toMinutes() }
 
             esito.put("stato", "ok")
-            esito.put("mancanti", !dati.containsAll(listOf(passi, battito, sonno, peso, grasso)))
+            esito.put("mancanti", disponibile() && !dati.containsAll(listOf(passi, battito, sonno, peso, grasso)))
             esito.put("oggi", oggi.toString())
+            // Storico importato: riempie i giorni che Health Connect non ha
+            for ((d, v) in Archivio.giorni(contesto)) {
+                val g = giorni.getOrPut(d) { JSONObject().put("data", d) }
+                for (k in listOf("passi", "battito", "sonnoMin")) if (!g.has(k) && v.has(k)) g.put(k, v.get(k))
+            }
             esito.put("giorni", JSONArray(giorni.values.toList()))
             val pesate = if (peso in dati) tutti(client, WeightRecord::class) else emptyList()
             val unite = (pesate.map {
                 voce(it.time, it.weight.inKilograms, it.metadata.dataOrigin.packageName) } +
-                Bilancia.voci(contesto)).sortedBy { it.getString("data") }
+                Bilancia.voci(contesto) + Archivio.misure(contesto, "peso"))
+                .distinctBy { it.getString("data") + "|" + it.getDouble("valore") }
+                .sortedBy { it.getString("data") }
             esito.put("pesi", JSONArray(unite))
             val grassi = if (grasso in dati) tutti(client, BodyFatRecord::class) else emptyList()
-            esito.put("grasso", JSONArray(grassi.map {
-                voce(it.time, it.percentage.value, it.metadata.dataOrigin.packageName) }))
+            esito.put("grasso", JSONArray((grassi.map {
+                voce(it.time, it.percentage.value, it.metadata.dataOrigin.packageName) } +
+                Archivio.misure(contesto, "grasso"))
+                .distinctBy { it.getString("data") + "|" + it.getDouble("valore") }
+                .sortedBy { it.getString("data") }))
             esito.toString()
         } catch (errore: Exception) {
             JSONObject().put("stato", "errore").put("dettaglio", errore.message ?: errore.javaClass.name).toString()

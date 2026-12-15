@@ -170,7 +170,12 @@ class StrumentiActivity : ComponentActivity() {
             "(CSV, JSON o ZIP). MyWatch riconosce passi, battito, sonno, peso, " +
             "massa grassa, distanza e calorie, li salva nel suo archivio locale " +
             "senza doppioni e conserva anche il file originale. Se il formato " +
-            "non si riconosce, lo segnala e non inventa dati."))
+            "non si riconosce, lo segnala e non inventa dati. I dati importati " +
+            "compaiono nelle schede Peso, Andamento e Oggi.\n\n" +
+            "Zepp Life (bilancia Xiaomi, Mi Band): nell'app tocca Profilo → " +
+            "Impostazioni → Informazioni → «Esercita i diritti dell'utente» → " +
+            "Esporta dati; ti arriva un file ZIP: sceglilo qui sotto senza aprirlo. " +
+            "Huawei Health: Privacy → Richiedi i tuoi dati → Salute."))
         statoImporta = testo("Archivio locale: ${Importatori.totaleArchivio(this)} registri.")
         colonna.addView(statoImporta)
         colonna.addView(tasto("Scegli file da importare") {

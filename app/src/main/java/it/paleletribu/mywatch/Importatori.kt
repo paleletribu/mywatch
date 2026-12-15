@@ -35,9 +35,12 @@ object Importatori {
         "sonnoMin" to listOf("sleep", "sonno", "sleepduration", "sleep_duration", "durationminutes",
             "minutesasleep", "totalminutesasleep", "sleep_minutes", "durata_sonno"),
         "peso" to listOf("weight", "peso", "weightkg", "weight_kg", "bodyweight"),
-        "grasso" to listOf("bodyfat", "body_fat", "bodyfatpercentage", "grasso", "fat", "fatpercentage"),
+        "grasso" to listOf("bodyfat", "body_fat", "bodyfatpercentage", "grasso", "fat", "fatpercentage",
+            "fatrate", "bodyfatrate"),
         "distanzaM" to listOf("distance", "distanza", "distancem", "distance_m", "totaldistance"),
-        "calorie" to listOf("calories", "calorie", "kcal", "totalcalories", "energy")
+        "calorie" to listOf("calories", "calorie", "kcal", "totalcalories", "energy"),
+        // Zepp/Mi Fit: sonno diviso in fasi (minuti), si sommano in sonnoMin
+        "fasiSonno" to listOf("deepsleeptime", "shallowsleeptime", "remtime", "remsleeptime", "lightsleeptime")
     )
 
     private fun normalizza(nome: String) = nome.lowercase().replace(Regex("[^a-z0-9_]"), "")
@@ -56,6 +59,10 @@ object Importatori {
 
     private fun cartella(c: Context) = File(c.filesDir, "importazioni").apply { mkdirs() }
     private fun archivio(c: Context) = File(cartella(c), "archivio.json")
+
+    fun leggiArchivio(c: Context): JSONArray = try {
+        if (archivio(c).exists()) JSONArray(archivio(c).readText()) else JSONArray()
+    } catch (_: Exception) { JSONArray() }
 
     fun totaleArchivio(c: Context): Int = try {
         if (archivio(c).exists()) JSONArray(archivio(c).readText()).length() else 0
@@ -87,6 +94,8 @@ object Importatori {
         val registri = mutableListOf<JSONObject>()
         var fonte = "Sconosciuta"
         for ((nome, testo) in testi) {
+            // I file «al minuto» (passi per minuto) ripeterebbero i totali giornalieri
+            if ("minute" in nome.lowercase()) continue
             val righe = when {
                 testo.trimStart().startsWith("{") || testo.trimStart().startsWith("[") -> daJson(testo)
                 else -> daCsv(testo)
@@ -96,6 +105,19 @@ object Importatori {
                 if (fonte == "Sconosciuta") fonte = f
                 registri += righe.map { it.put("fonte", if (f != "Sconosciuta") f else fonte) }
             }
+        }
+
+        // Battito a campioni (migliaia di righe): si tiene la media di ogni giorno
+        val soloBattito = registri.filter { r ->
+            r.has("battito") && campi.keys.none { it != "data" && it != "fasiSonno" && it != "battito" && r.has(it) } }
+        if (soloBattito.size > 1) {
+            registri.removeAll(soloBattito.toSet())
+            soloBattito.groupBy { (it.optString("fonte")) + "|" + (Archivio.giorno(it.optString("data")) ?: it.optString("data")) }
+                .values.forEach { g ->
+                    registri += JSONObject().put("data", Archivio.giorno(g[0].optString("data")) ?: g[0].optString("data"))
+                        .put("battito", Math.round(g.sumOf { it.getDouble("battito") } / g.size * 10) / 10.0)
+                        .put("fonte", g[0].optString("fonte"))
+                }
         }
 
         if (registri.isEmpty()) {
@@ -140,9 +162,16 @@ object Importatori {
             val valore = sinonimi.firstNotNullOfOrNull { perNome[it]?.takeIf { v -> v.isNotBlank() } }
                 ?: continue
             if (tipo == "data") r.put("data", valore.take(19))
+            else if (tipo == "fasiSonno") continue
             else valore.replace(',', '.').toDoubleOrNull()?.let { r.put(tipo, it) }
         }
-        val haDati = campi.keys.any { it != "data" && r.has(it) }
+        // Sonno a fasi: somma di profondo + leggero + REM
+        if (!r.has("sonnoMin")) {
+            val fasi = campi.getValue("fasiSonno").mapNotNull { perNome[it]?.replace(',', '.')?.toDoubleOrNull() }
+            if (fasi.isNotEmpty() && fasi.sum() > 0) r.put("sonnoMin", fasi.sum())
+        }
+        r.remove("fasiSonno")
+        val haDati = campi.keys.any { it != "data" && it != "fasiSonno" && r.has(it) }
         return if (haDati) r else null
     }
 
