@@ -70,8 +70,10 @@ class Salute(private val contesto: Context) {
             esito.put("oggi", oggi.toString())
             esito.put("giorni", JSONArray(giorni.values.toList()))
             val pesate = if (peso in dati) tutti(client, WeightRecord::class) else emptyList()
-            esito.put("pesi", JSONArray(pesate.map {
-                voce(it.time, it.weight.inKilograms, it.metadata.dataOrigin.packageName) }))
+            val unite = (pesate.map {
+                voce(it.time, it.weight.inKilograms, it.metadata.dataOrigin.packageName) } +
+                Bilancia.voci(contesto)).sortedBy { it.getString("data") }
+            esito.put("pesi", JSONArray(unite))
             val grassi = if (grasso in dati) tutti(client, BodyFatRecord::class) else emptyList()
             esito.put("grasso", JSONArray(grassi.map {
                 voce(it.time, it.percentage.value, it.metadata.dataOrigin.packageName) }))

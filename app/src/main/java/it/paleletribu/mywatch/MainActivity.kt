@@ -152,6 +152,7 @@ class MainActivity : ComponentActivity() {
     // Ogni volta che l'app torna davanti, rilegge i dati
     override fun onResume() {
         super.onResume()
+        Bilancia.avvia(this)
         invia()
     }
 

@@ -29,6 +29,7 @@ class StrumentiActivity : ComponentActivity() {
     private lateinit var statoTrova: TextView
     private lateinit var statoSveglie: TextView
     private lateinit var statoImporta: TextView
+    private lateinit var statoBilancia: TextView
     private val giorniScelti = mutableSetOf<Int>()
 
     private val scegliFileImporta = registerForActivityResult(
@@ -56,6 +57,10 @@ class StrumentiActivity : ComponentActivity() {
                 (if (tipi.isNotBlank()) "Per tipo — $tipi\n" else "") + esito.nota
         }
     }
+
+    private val permessoBluetooth = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { aggiornaStati() }
 
     override fun onCreate(stato: Bundle?) {
         super.onCreate(stato)
@@ -143,6 +148,21 @@ class StrumentiActivity : ComponentActivity() {
             }
         })
 
+        // --- Bilancia Xiaomi ---
+        colonna.addView(titolo("Bilancia Xiaomi"))
+        colonna.addView(testo(
+            "MyWatch ascolta il Bluetooth e, quando sali sulla Mi Body Composition " +
+            "Scale 2, registra il peso da solo e lo aggiunge alla scheda Peso. " +
+            "Serve il permesso Bluetooth e il Bluetooth acceso. Conta solo la " +
+            "pesata stabile (a display fermo). Per la massa grassa servono altezza, " +
+            "età e sesso: per ora si salva il peso."))
+        statoBilancia = testo("")
+        colonna.addView(statoBilancia)
+        colonna.addView(tasto("Consenti Bluetooth e attiva l'ascolto") {
+            if (Bilancia.permessiOk(this)) aggiornaStati()
+            else permessoBluetooth.launch(Bilancia.permessiNecessari())
+        })
+
         // --- Importa dati da altri orologi/app ---
         colonna.addView(titolo("Importa dati (Huawei, Zepp, Samsung, Garmin, Fitbit)"))
         colonna.addView(testo(
@@ -180,6 +200,8 @@ class StrumentiActivity : ComponentActivity() {
 
     private fun aggiornaStati() {
         if (!::statoTrova.isInitialized) return
+        statoBilancia.text = Bilancia.avvia(this) + "\nPesate ricevute: ${Bilancia.totale(this)}" +
+            "\nUltima: ${Bilancia.ultima(this)}"
         statoTrova.text = "Accesso alle notifiche: " +
             (if (TrovaTelefono.accessoConcesso(this)) "concesso" else "NON concesso") +
             "\nUltimo evento rilevato: ${TrovaTelefono.ultimoEvento(this)}"

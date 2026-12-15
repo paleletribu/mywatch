@@ -17,7 +17,10 @@ class Ricevitore : BroadcastReceiver() {
                 Sveglie.suonata(c, id)
             }
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
-            Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> Sveglie.programmaTutte(c)
+            Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> {
+                Sveglie.programmaTutte(c)
+                Bilancia.avvia(c)
+            }
         }
     }
 }
