@@ -210,7 +210,7 @@ class StrumentiActivity : ComponentActivity() {
             "\nUltima: ${Bilancia.ultima(this)}"
         statoTrova.text = "Accesso alle notifiche: " +
             (if (TrovaTelefono.accessoConcesso(this)) "concesso" else "NON concesso") +
-            "\nUltimo evento rilevato: ${TrovaTelefono.ultimoEvento(this)}"
+            "\nUltimo evento rilevato: ${TrovaTelefono.ultimoEvento(this)}" + DiagnosiTrova.riassunto(this)
         val prossima = Sveglie.prossimaSistema(this)
         val base = if (prossima == null) "Prossima sveglia di sistema: nessuna attiva."
             else "Prossima sveglia di sistema: %02d:%02d (giorno %d della settimana)."

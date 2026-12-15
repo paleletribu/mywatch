@@ -39,7 +39,6 @@ class TrovaTelefonoActivity : Activity() {
     private var vecchioGestore: Thread.UncaughtExceptionHandler? = null
     private var inChiusura = false
     private val errori = StringBuilder()
-    private val prefs by lazy { getSharedPreferences("trova_telefono", Context.MODE_PRIVATE) }
     private val daSaltare = mutableSetOf<String>()
 
     override fun onCreate(stato: Bundle?) {
@@ -59,46 +58,36 @@ class TrovaTelefonoActivity : Activity() {
     // preferenze, così alla prova dopo si sa quale passo l'ha chiusa e lo si salta.
     private fun cambiaInCorso(f: (MutableSet<String>) -> Unit) {
         try {
-            val s = (prefs.getStringSet("in_corso", emptySet()) ?: emptySet()).toMutableSet()
+            val s = DiagnosiTrova.righe(this, "in_corso").toMutableSet()
             f(s)
-            prefs.edit().putStringSet("in_corso", s).commit()
+            DiagnosiTrova.scriviRighe(this, "in_corso", s)
         } catch (_: Throwable) { }
     }
     private fun inizia(passo: String) = cambiaInCorso { it.add(passo) }
     private fun finisci(passo: String) = cambiaInCorso { it.remove(passo) }
 
     private fun leggiProblemi() {
-        val v = packageManager.getPackageInfo(packageName, 0).longVersionCode
-        if (prefs.getLong("salta_versione", -1) != v) {
+        val v = packageManager.getPackageInfo(packageName, 0).longVersionCode.toString()
+        if (DiagnosiTrova.testo(this, "versione").trim() != v) {
             // Nuova versione dell'app: si riprova tutto
-            prefs.edit().putLong("salta_versione", v)
-                .putStringSet("salta", emptySet()).putStringSet("in_corso", emptySet()).commit()
+            DiagnosiTrova.scriviTesto(this, "versione", v)
+            DiagnosiTrova.scriviRighe(this, "salta", emptyList())
+            DiagnosiTrova.scriviRighe(this, "in_corso", emptyList())
+            DiagnosiTrova.scriviTesto(this, "problema", "")
+            DiagnosiTrova.scriviTesto(this, "errore", "")
         }
-        daSaltare += prefs.getStringSet("salta", emptySet()) ?: emptySet()
-        val rimasti = prefs.getStringSet("in_corso", emptySet()) ?: emptySet()
+        daSaltare += DiagnosiTrova.righe(this, "salta")
+        val rimasti = DiagnosiTrova.righe(this, "in_corso")
         if (rimasti.isNotEmpty()) {
             daSaltare += rimasti
-            prefs.edit().putStringSet("salta", daSaltare.toSet())
-                .putStringSet("in_corso", emptySet()).commit()
-            segnala("l'app si è chiusa durante", rimasti.joinToString() + ". " + motivoChiusura())
+            DiagnosiTrova.scriviRighe(this, "salta", daSaltare)
+            DiagnosiTrova.scriviRighe(this, "in_corso", emptyList())
+            val quando = java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.ITALIAN).format(java.util.Date())
+            DiagnosiTrova.scriviTesto(this, "problema", "$quando il video si è chiuso durante: " + rimasti.joinToString())
+            segnala("l'app si è chiusa durante", rimasti.joinToString() + ". " + DiagnosiTrova.chiusureVideo(this))
         }
         if (daSaltare.isNotEmpty())
             segnala("passi disattivati in questa versione", daSaltare.joinToString())
-    }
-
-    // Motivo con cui Android ha chiuso il processo l'ultima volta (Android 11 o più)
-    private fun motivoChiusura(): String {
-        if (Build.VERSION.SDK_INT < 30) return ""
-        val info = (getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager)
-            .getHistoricalProcessExitReasons(packageName, 0, 1).firstOrNull() ?: return ""
-        val nome = when (info.reason) {
-            1 -> "uscita volontaria"; 2 -> "segnale"; 3 -> "poca memoria"; 4 -> "errore Java"
-            5 -> "errore nativo (crash del codec o del sistema)"; 6 -> "app bloccata (ANR)"
-            7 -> "avvio fallito"; 8 -> "permesso cambiato"; 9 -> "troppe risorse"
-            10 -> "chiusa dall'utente"; 11 -> "fermata dall'utente"; 12 -> "dipendenza chiusa"
-            13 -> "altro"; 14 -> "congelata"; else -> "codice ${info.reason}"
-        }
-        return "Android: $nome" + (info.description?.let { " ($it)" } ?: "")
     }
 
     private fun eseguiVideo(): Boolean {
@@ -133,19 +122,16 @@ class TrovaTelefonoActivity : Activity() {
     private fun installaGestoreErrori() {
         vecchioGestore = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { filo, e ->
-            try {
-                getSharedPreferences("trova_telefono", Context.MODE_PRIVATE).edit()
-                    .putString("ultimo_errore", Log.getStackTraceString(e).take(900)).commit()
-            } catch (_: Throwable) { }
+            try { DiagnosiTrova.scriviTesto(this, "errore", Log.getStackTraceString(e).take(900)) } catch (_: Throwable) { }
             vecchioGestore?.uncaughtException(filo, e)
         }
     }
 
     private fun mostraErroreSalvato() {
-        val prefs = getSharedPreferences("trova_telefono", Context.MODE_PRIVATE)
-        val e = prefs.getString("ultimo_errore", null) ?: return
-        prefs.edit().remove("ultimo_errore").apply()
-        segnala("chiusura precedente", e)
+        val e = DiagnosiTrova.testo(this, "errore")
+        if (e.isBlank()) return
+        DiagnosiTrova.scriviTesto(this, "errore_letto", e)
+        segnala("errore della volta scorsa", e.trim())
     }
 
     private fun preparaFinestra() {
@@ -262,7 +248,7 @@ class TrovaTelefonoActivity : Activity() {
 
     override fun onDestroy() {
         inChiusura = true
-        try { prefs.edit().putStringSet("in_corso", emptySet()).commit() } catch (_: Throwable) { }
+        try { DiagnosiTrova.scriviRighe(this, "in_corso", emptyList()) } catch (_: Throwable) { }
         try { video?.stopPlayback() } catch (_: Throwable) { }
         try { suonoDiRiserva?.release() } catch (_: Throwable) { }
         suonoDiRiserva = null

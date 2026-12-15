@@ -49,9 +49,10 @@
         </activity-alias>
         <activity android:name=".SvegliaActivity" android:exported="false"
             android:excludeFromRecents="true" android:launchMode="singleInstance" android:taskAffinity=""/>
+        <!-- Processo a parte: se il video si chiude di colpo l'app principale resta aperta -->
         <activity android:name=".TrovaTelefonoActivity" android:exported="false"
-            android:excludeFromRecents="true" android:launchMode="singleInstance" android:taskAffinity=""
-            android:showWhenLocked="true" android:turnScreenOn="true"/>
+            android:process=":trova"
+            android:excludeFromRecents="true" android:launchMode="singleInstance" android:taskAffinity=""/>
         <activity android:name=".StrumentiActivity" android:exported="false"/>
         <service android:name=".SvegliaService" android:exported="false"
             android:foregroundServiceType="mediaPlayback"/>
