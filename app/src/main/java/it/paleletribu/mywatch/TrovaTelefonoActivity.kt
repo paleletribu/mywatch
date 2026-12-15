@@ -1,13 +1,17 @@
 package it.paleletribu.mywatch
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.util.Log
@@ -35,23 +39,88 @@ class TrovaTelefonoActivity : Activity() {
     private var vecchioGestore: Thread.UncaughtExceptionHandler? = null
     private var inChiusura = false
     private val errori = StringBuilder()
+    private val prefs by lazy { getSharedPreferences("trova_telefono", Context.MODE_PRIVATE) }
+    private val daSaltare = mutableSetOf<String>()
 
     override fun onCreate(stato: Bundle?) {
         super.onCreate(stato)
+        // Se la volta scorsa un passo ha chiuso l'app, da ora quel passo si salta
+        try { leggiProblemi() } catch (_: Throwable) { }
         proteggi("gestore errori") { installaGestoreErrori() }
         proteggi("finestra") { preparaFinestra() }
         if (!proteggi("schermata") { costruisciSchermata() }) schermataDiEmergenza()
         proteggi("errore precedente") { mostraErroreSalvato() }
         proteggi("volume") { alzaVolume() }
         proteggi("vibrazione") { faiVibrare() }
-        if (!proteggi("video") { avviaVideo() }) avviaSuonoDiRiserva()
+        if (!eseguiVideo()) avviaSuonoDiRiserva()
+    }
+
+    // --- Passi "in corso": se l'app si chiude di colpo restano segnati nelle
+    // preferenze, così alla prova dopo si sa quale passo l'ha chiusa e lo si salta.
+    private fun cambiaInCorso(f: (MutableSet<String>) -> Unit) {
+        try {
+            val s = (prefs.getStringSet("in_corso", emptySet()) ?: emptySet()).toMutableSet()
+            f(s)
+            prefs.edit().putStringSet("in_corso", s).commit()
+        } catch (_: Throwable) { }
+    }
+    private fun inizia(passo: String) = cambiaInCorso { it.add(passo) }
+    private fun finisci(passo: String) = cambiaInCorso { it.remove(passo) }
+
+    private fun leggiProblemi() {
+        val v = packageManager.getPackageInfo(packageName, 0).longVersionCode
+        if (prefs.getLong("salta_versione", -1) != v) {
+            // Nuova versione dell'app: si riprova tutto
+            prefs.edit().putLong("salta_versione", v)
+                .putStringSet("salta", emptySet()).putStringSet("in_corso", emptySet()).commit()
+        }
+        daSaltare += prefs.getStringSet("salta", emptySet()) ?: emptySet()
+        val rimasti = prefs.getStringSet("in_corso", emptySet()) ?: emptySet()
+        if (rimasti.isNotEmpty()) {
+            daSaltare += rimasti
+            prefs.edit().putStringSet("salta", daSaltare.toSet())
+                .putStringSet("in_corso", emptySet()).commit()
+            segnala("l'app si è chiusa durante", rimasti.joinToString() + ". " + motivoChiusura())
+        }
+        if (daSaltare.isNotEmpty())
+            segnala("passi disattivati in questa versione", daSaltare.joinToString())
+    }
+
+    // Motivo con cui Android ha chiuso il processo l'ultima volta (Android 11 o più)
+    private fun motivoChiusura(): String {
+        if (Build.VERSION.SDK_INT < 30) return ""
+        val info = (getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager)
+            .getHistoricalProcessExitReasons(packageName, 0, 1).firstOrNull() ?: return ""
+        val nome = when (info.reason) {
+            1 -> "uscita volontaria"; 2 -> "segnale"; 3 -> "poca memoria"; 4 -> "errore Java"
+            5 -> "errore nativo (crash del codec o del sistema)"; 6 -> "app bloccata (ANR)"
+            7 -> "avvio fallito"; 8 -> "permesso cambiato"; 9 -> "troppe risorse"
+            10 -> "chiusa dall'utente"; 11 -> "fermata dall'utente"; 12 -> "dipendenza chiusa"
+            13 -> "altro"; 14 -> "congelata"; else -> "codice ${info.reason}"
+        }
+        return "Android: $nome" + (info.description?.let { " ($it)" } ?: "")
+    }
+
+    private fun eseguiVideo(): Boolean {
+        if ("video" in daSaltare) return false
+        inizia("video")
+        return try { avviaVideo(); true } catch (t: Throwable) {
+            segnala("video", t.javaClass.simpleName + ": " + t.message)
+            finisci("video")
+            false
+        }
     }
 
     // Esegue un passo senza mai lasciar uscire un'eccezione
-    private fun proteggi(passo: String, blocco: () -> Unit): Boolean =
-        try { blocco(); true } catch (t: Throwable) {
-            segnala(passo, t.javaClass.simpleName + ": " + t.message); false
+    private fun proteggi(passo: String, blocco: () -> Unit): Boolean {
+        if (passo in daSaltare) return false
+        inizia(passo)
+        return try { blocco(); finisci(passo); true } catch (t: Throwable) {
+            segnala(passo, t.javaClass.simpleName + ": " + t.message)
+            finisci(passo)
+            false
         }
+    }
 
     private fun segnala(passo: String, testo: String) {
         try {
@@ -159,10 +228,13 @@ class TrovaTelefonoActivity : Activity() {
                 lettore.isLooping = true
                 lettore.setVolume(1f, 1f)
                 if (!inChiusura) v.start()
-            }) avviaSuonoDiRiserva()
+            }) { avviaSuonoDiRiserva(); finisci("video") }
+            // Il video conta come riuscito solo se regge qualche secondo
+            else Handler(Looper.getMainLooper()).postDelayed({ finisci("video") }, 3000)
         }
         v.setOnErrorListener { _, what, extra ->
             segnala("video", "MediaPlayer errore $what/$extra")
+            finisci("video")
             avviaSuonoDiRiserva()
             true
         }
@@ -190,6 +262,7 @@ class TrovaTelefonoActivity : Activity() {
 
     override fun onDestroy() {
         inChiusura = true
+        try { prefs.edit().putStringSet("in_corso", emptySet()).commit() } catch (_: Throwable) { }
         try { video?.stopPlayback() } catch (_: Throwable) { }
         try { suonoDiRiserva?.release() } catch (_: Throwable) { }
         suonoDiRiserva = null
