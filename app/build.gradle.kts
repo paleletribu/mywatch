@@ -34,9 +34,9 @@ dependencies {
 // Icona foto: decodifica app/icona.b64 nella risorsa mipmap prima della build
 val generaIcona = tasks.register("generaIcona") {
     doLast {
-        val dest = file("src/main/res/mipmap-xxxhdpi/icona_foto.png")
+        val dest = project.file("src/main/res/mipmap-xxxhdpi/icona_foto.png")
         dest.parentFile.mkdirs()
-        dest.writeBytes(java.util.Base64.getMimeDecoder().decode(file("icona.b64").readText()))
+        dest.writeBytes(java.util.Base64.getMimeDecoder().decode(project.file("icona.b64").readText()))
     }
 }
 tasks.named("preBuild") { dependsOn(generaIcona) }
