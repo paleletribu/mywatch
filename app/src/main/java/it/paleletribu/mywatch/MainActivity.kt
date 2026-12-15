@@ -123,17 +123,7 @@ class MainActivity : ComponentActivity() {
         val cornice = FrameLayout(this)
         cornice.setBackgroundColor(Color.parseColor("#10151C"))
         cornice.addView(web)
-        // Pulsante nativo: trova-telefono, sveglie da importare, importatori
-        // file. Sta nell'APK, così funziona anche con la pagina web vecchia.
-        val strumenti = Button(this).apply {
-            text = "Strumenti"
-            setOnClickListener {
-                startActivity(Intent(this@MainActivity, StrumentiActivity::class.java))
-            }
-        }
-        cornice.addView(strumenti, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
-            Gravity.TOP or Gravity.END))
+        // Il pulsante Strumenti sta ora nell'intestazione della pagina (niente sovrapposizioni)
         ViewCompat.setOnApplyWindowInsetsListener(cornice) { vista, margini ->
             val b = margini.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())

@@ -206,6 +206,8 @@ addEventListener('touchend', e => {
 }, {passive: true});
 addEventListener('popstate', disegna);
 if (location.hash) history.replaceState(null, '', location.pathname);
+const strum = $('strum');
+if (nativa && strum) { strum.hidden = false; strum.onclick = () => manda({cmd:'strumenti'}); }
 if (nativa) {
   nativa.onmessage = e => {
     const m = JSON.parse(e.data);
