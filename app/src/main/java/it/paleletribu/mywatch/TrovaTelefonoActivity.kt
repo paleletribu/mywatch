@@ -22,6 +22,14 @@ class TrovaTelefonoActivity : Activity() {
 
     override fun onCreate(stato: Bundle?) {
         super.onCreate(stato)
+        try { avvia() } catch (e: Exception) {
+            val t = android.widget.TextView(this)
+            t.text = "Errore video: " + e.javaClass.simpleName + " " + e.message
+            t.textSize = 18f; setContentView(t)
+        }
+    }
+
+    private fun avvia() {
         setShowWhenLocked(true)
         setTurnScreenOn(true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
