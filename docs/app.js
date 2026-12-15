@@ -163,13 +163,32 @@ function disegna() {
 }
 
 // Indietro: da una sezione si torna a Oggi, da Oggi si esce
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
-  const s = b.dataset.s, ora = schermata();
+const ORDINE = ['oggi', 'peso', 'andamento', 'sveglie'];
+function vai(s) {
+  const ora = schermata();
   if (s === ora) return;
   if (s === 'oggi') { history.back(); return; }
   history[ora === 'oggi' ? 'pushState' : 'replaceState'](null, '', '#' + s);
   disegna();
-});
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => vai(b.dataset.s));
+
+// Swipe a sinistra/destra per passare alla scheda dopo/prima
+let tocco = null;
+addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  tocco = e.touches.length === 1 && !e.target.closest('input,textarea,select,[type=range]')
+    ? {x: t.clientX, y: t.clientY, t: Date.now()} : null;
+}, {passive: true});
+addEventListener('touchend', e => {
+  if (!tocco) return;
+  const t = e.changedTouches[0], dx = t.clientX - tocco.x, dy = t.clientY - tocco.y;
+  const veloce = Date.now() - tocco.t < 700;
+  tocco = null;
+  if (!veloce || Math.abs(dx) < 70 || Math.abs(dx) < 1.8 * Math.abs(dy)) return;
+  const i = ORDINE.indexOf(schermata()) + (dx < 0 ? 1 : -1);
+  if (i >= 0 && i < ORDINE.length) vai(ORDINE[i]);
+}, {passive: true});
 addEventListener('popstate', disegna);
 if (location.hash) history.replaceState(null, '', location.pathname);
 if (nativa) {
