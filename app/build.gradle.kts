@@ -7,8 +7,8 @@ android {
         applicationId = "it.paleletribu.mywatch"
         minSdk = 28
         targetSdk = 35
-        versionCode = 14
-        versionName = "Mk 14"
+        versionCode = 15
+        versionName = "Mk 15"
     }
     signingConfigs {
         create("mia") {
@@ -30,3 +30,13 @@ dependencies {
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.health.connect:connect-client:1.1.0")
 }
+
+// Icona foto: decodifica app/icona.b64 nella risorsa mipmap prima della build
+val generaIcona = tasks.register("generaIcona") {
+    doLast {
+        val dest = file("src/main/res/mipmap-xxxhdpi/icona_foto.png")
+        dest.parentFile.mkdirs()
+        dest.writeBytes(java.util.Base64.getMimeDecoder().decode(file("icona.b64").readText()))
+    }
+}
+tasks.named("preBuild") { dependsOn(generaIcona) }
