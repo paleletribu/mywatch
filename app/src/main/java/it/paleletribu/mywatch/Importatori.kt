@@ -37,6 +37,18 @@ object Importatori {
         "peso" to listOf("weight", "peso", "weightkg", "weight_kg", "bodyweight"),
         "grasso" to listOf("bodyfat", "body_fat", "bodyfatpercentage", "grasso", "fat", "fatpercentage",
             "fatrate", "bodyfatrate"),
+        // Composizione corporea (bilancia Xiaomi / Zepp Life)
+        "bmi" to listOf("bmi"),
+        "acquaPerc" to listOf("bodywaterrate", "bodywater", "waterrate", "bodywaterpercentage", "acqua"),
+        "ossaKg" to listOf("bonemass", "bone_mass", "bone", "ossa"),
+        "muscoliPerc" to listOf("musclerate", "muscle_rate", "musclepercentage", "muscoli"),
+        "muscoliKg" to listOf("musclemass", "muscle_mass", "skeletalmusclemass"),
+        "proteinePerc" to listOf("proteinrate", "protein_rate", "protein", "proteine"),
+        "viscerale" to listOf("visceralfat", "visceral_fat", "visceralfatlevel", "viscerale"),
+        "metabolismo" to listOf("metabolism", "bmr", "basalmetabolism", "basalmetabolicrate", "metabolismo"),
+        "punteggio" to listOf("bodyscore", "body_score", "score"),
+        "etaCorpo" to listOf("bodyage", "body_age", "metabolicage", "metabolic_age"),
+        "altezza" to listOf("height", "altezza", "heightcm"),
         "distanzaM" to listOf("distance", "distanza", "distancem", "distance_m", "totaldistance"),
         "calorie" to listOf("calories", "calorie", "kcal", "totalcalories", "energy"),
         // Zepp/Mi Fit: sonno diviso in fasi (minuti), si sommano in sonnoMin

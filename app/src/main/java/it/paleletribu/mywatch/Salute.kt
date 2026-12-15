@@ -4,7 +4,12 @@ import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.aggregate.AggregateMetric
 import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.BasalMetabolicRateRecord
 import androidx.health.connect.client.records.BodyFatRecord
+import androidx.health.connect.client.records.BodyWaterMassRecord
+import androidx.health.connect.client.records.BoneMassRecord
+import androidx.health.connect.client.records.HeightRecord
+import androidx.health.connect.client.records.LeanBodyMassRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
@@ -28,8 +33,16 @@ class Salute(private val contesto: Context) {
     private val peso = HealthPermission.getReadPermission(WeightRecord::class)
     private val grasso = HealthPermission.getReadPermission(BodyFatRecord::class)
 
+    // Altre misure del corpo che Zepp scrive in Health Connect
+    private val magra = HealthPermission.getReadPermission(LeanBodyMassRecord::class)
+    private val ossa = HealthPermission.getReadPermission(BoneMassRecord::class)
+    private val acqua = HealthPermission.getReadPermission(BodyWaterMassRecord::class)
+    private val metabolismo = HealthPermission.getReadPermission(BasalMetabolicRateRecord::class)
+    private val altezza = HealthPermission.getReadPermission(HeightRecord::class)
+    private val corpo = listOf(magra, ossa, acqua, metabolismo, altezza)
+
     val richiesti = setOf(passi, battito, sonno, peso, grasso,
-        HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY)
+        HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY) + corpo
 
     fun disponibile() =
         HealthConnectClient.getSdkStatus(contesto) == HealthConnectClient.SDK_AVAILABLE
@@ -68,7 +81,7 @@ class Salute(private val contesto: Context) {
             if (sonno in dati) perGiorno(SleepSessionRecord.SLEEP_DURATION_TOTAL, "sonnoMin") { it.toMinutes() }
 
             esito.put("stato", "ok")
-            esito.put("mancanti", disponibile() && !dati.containsAll(listOf(passi, battito, sonno, peso, grasso)))
+            esito.put("mancanti", disponibile() && !dati.containsAll(listOf(passi, battito, sonno, peso, grasso) + corpo))
             esito.put("oggi", oggi.toString())
             // Storico importato: riempie i giorni che Health Connect non ha
             for ((d, v) in Archivio.giorni(contesto)) {
@@ -89,6 +102,34 @@ class Salute(private val contesto: Context) {
                 Archivio.misure(contesto, "grasso"))
                 .distinctBy { it.getString("data") + "|" + it.getDouble("valore") }
                 .sortedBy { it.getString("data") }))
+
+            // Tutte le altre misure di Zepp: da Health Connect e dall'esportazione importata.
+            // Ogni lettura è protetta a parte: se una manca le altre restano.
+            suspend fun <T : Record> lista(permesso: String, tipo: KClass<T>): List<T> =
+                if (permesso in dati) try { tutti(client, tipo) } catch (_: Exception) { emptyList() }
+                else emptyList()
+            val corpoJson = JSONObject()
+            fun aggiungi(nome: String, voci: List<JSONObject>) {
+                val u = voci.distinctBy { it.getString("data") + "|" + it.getDouble("valore") }
+                    .sortedBy { it.getString("data") }
+                if (u.isNotEmpty()) corpoJson.put(nome, JSONArray(u))
+            }
+            aggiungi("magraKg", lista(magra, LeanBodyMassRecord::class).map {
+                voce(it.time, it.mass.inKilograms, it.metadata.dataOrigin.packageName) })
+            aggiungi("acquaKg", lista(acqua, BodyWaterMassRecord::class).map {
+                voce(it.time, it.mass.inKilograms, it.metadata.dataOrigin.packageName) })
+            aggiungi("ossaKg", lista(ossa, BoneMassRecord::class).map {
+                voce(it.time, it.mass.inKilograms, it.metadata.dataOrigin.packageName) } +
+                Archivio.misure(contesto, "ossaKg"))
+            aggiungi("metabolismo", lista(metabolismo, BasalMetabolicRateRecord::class).map {
+                voce(it.time, it.basalMetabolicRate.inKilocaloriesPerDay, it.metadata.dataOrigin.packageName) } +
+                Archivio.misure(contesto, "metabolismo"))
+            aggiungi("altezza", lista(altezza, HeightRecord::class).map {
+                voce(it.time, it.height.inMeters * 100, it.metadata.dataOrigin.packageName) } +
+                Archivio.misure(contesto, "altezza"))
+            for (k in listOf("bmi", "acquaPerc", "muscoliPerc", "muscoliKg", "proteinePerc",
+                "viscerale", "punteggio", "etaCorpo")) aggiungi(k, Archivio.misure(contesto, k))
+            esito.put("corpo", corpoJson)
             esito.toString()
         } catch (errore: Exception) {
             JSONObject().put("stato", "errore").put("dettaglio", errore.message ?: errore.javaClass.name).toString()

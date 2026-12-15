@@ -22,6 +22,16 @@ const scheda = (nome, valore, icona = '', classe = '', delta = '') =>
   (delta ? `<div class="delta">${delta}</div>` : '') + '</div>';
 const ore = m => Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0');
 
+// Misure del corpo mostrate nella scheda Peso: [chiave, nome, unità]
+const CORPO = [
+  ['grasso','Massa grassa','%'], ['bmi','BMI',''], ['muscoliPerc','Muscoli','%'],
+  ['muscoliKg','Massa muscolare','kg'], ['magraKg','Massa magra','kg'],
+  ['acquaPerc','Acqua','%'], ['acquaKg','Acqua','kg'], ['ossaKg','Ossa','kg'],
+  ['proteinePerc','Proteine','%'], ['viscerale','Grasso viscerale',''],
+  ['metabolismo','Metabolismo basale','kcal'], ['etaCorpo','Età corporea','anni'],
+  ['punteggio','Punteggio corpo',''], ['altezza','Altezza','cm']];
+const COLORI = ['#fb7185','#a78bfa','#2dd4bf','#fbbf24','#34d399','#f472b6','#60a5fa'];
+
 let grafici = 0;
 function grafico(titolo, punti, colore = '#2dd4bf') {
   if (punti.length < 2) return `<div class="scheda"><div class="etichetta">${titolo}</div>Servono almeno due valori.</div>`;
@@ -156,13 +166,34 @@ function disegna() {
             num(Math.abs(ultimo.valore - prima.valore), 1) + ' kg dall\'ultima' : '') + '</div>' +
         (dati.mancanti !== false ? permessi : '');
     } else if (s === 'peso') {
-      const fat = dati.grasso[dati.grasso.length - 1];
+      // Misure del corpo (Zepp: bilancia Xiaomi / Health Connect / esportazione importata)
+      const serie = k => k === 'grasso' ? (dati.grasso || []) : ((dati.corpo || {})[k] || []);
+      const dec = v => Number.isInteger(v) ? 0 : 1;
+      const attive = CORPO.filter(([k]) => k === 'grasso' || serie(k).length);
+      const perData = {};
+      attive.forEach(([k]) => serie(k).forEach(m => { (perData[m.data] = perData[m.data] || {})[k] = m.valore; }));
+      const dettaglio = d => attive.map(([k, n, u]) => {
+        const v = (perData[d] || {})[k];
+        return v == null ? '' : `${n} ${num(v, dec(v))}${u ? ' ' + u : ''}`;
+      }).filter(Boolean).join(' · ');
+      const cartaCorpo = ([k, n, u]) => {
+        const ser = serie(k), u1 = ser[ser.length - 1], u0 = ser[ser.length - 2];
+        if (!u1) return scheda(n, '—');
+        const d = giorno(u1.data) + (u0 ? ' · ' + (u1.valore > u0.valore ? '+' : '') + num(u1.valore - u0.valore, dec(u1.valore - u0.valore)) : '');
+        return scheda(n, num(u1.valore, dec(u1.valore)) + (u ? ` <small>${u}</small>` : ''), '', '', d);
+      };
       c.innerHTML = !ultimo ? '<div class="scheda">Nessuna pesata trovata.</div>' :
         '<div class="griglia">' + scheda('Ultima pesata', num(ultimo.valore, 1) + ' <small>kg</small>', '⚖️', 'i-peso') +
         scheda('Differenza', prima ? (ultimo.valore > prima.valore ? '+' : '') + num(ultimo.valore - prima.valore, 1) + ' <small>kg</small>' : '—', '📉', 'i-cuore') +
-        scheda('Massa grassa', fat ? num(fat.valore, 1) + ' <small>%</small>' : '—', '🧬', 'i-sonno') + '</div><br>' +
+        attive.map(cartaCorpo).join('') + '</div><br>' +
         grafico('Storico (kg)', pesi.map(p => p.valore), '#38bdf8') +
-        '<div class="scheda">' + pesi.slice(-100).reverse().map(p => `<div class="riga"><span>${giorno(p.data)}</span><b>${num(p.valore, 1)} kg</b></div>`).join('') + (pesi.length > 100 ? `<p class="etichetta">Ultime 100 di ${pesi.length} pesate (il grafico le mostra tutte)</p>` : '') + '</div>';
+        attive.filter(([k]) => serie(k).length > 1).map(([k, n, u], i) =>
+          grafico(n + (u ? ' (' + u + ')' : ''), serie(k).map(m => m.valore), COLORI[i % COLORI.length])).join('') +
+        '<div class="scheda">' + pesi.slice(-100).reverse().map(p => {
+          const det = dettaglio(p.data);
+          return `<div class="riga"><span>${giorno(p.data)}</span><b>${num(p.valore, 1)} kg</b></div>` +
+            (det ? `<div class="etichetta">${det}</div>` : '');
+        }).join('') + (pesi.length > 100 ? `<p class="etichetta">Ultime 100 di ${pesi.length} pesate (il grafico le mostra tutte)</p>` : '') + '</div>';
     } else {
       const dal = ambito ? new Date(new Date(dati.oggi).getTime() - (ambito - 1) * 864e5).toISOString().slice(0, 10) : '';
       const giorniAmbito = dati.giorni.filter(g => g.data >= dal);

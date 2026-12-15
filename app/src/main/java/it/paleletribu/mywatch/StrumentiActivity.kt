@@ -168,7 +168,8 @@ class StrumentiActivity : ComponentActivity() {
         colonna.addView(testo(
             "Scegli il file esportato dall'app dell'orologio o della bilancia " +
             "(CSV, JSON o ZIP). MyWatch riconosce passi, battito, sonno, peso, " +
-            "massa grassa, distanza e calorie, li salva nel suo archivio locale " +
+            "massa grassa, BMI, acqua, ossa, muscoli, proteine, grasso viscerale, " +
+            "metabolismo basale, altezza, distanza e calorie, li salva nel suo archivio locale " +
             "senza doppioni e conserva anche il file originale. Se il formato " +
             "non si riconosce, lo segnala e non inventa dati. I dati importati " +
             "compaiono nelle schede Peso, Andamento e Oggi.\n\n" +
