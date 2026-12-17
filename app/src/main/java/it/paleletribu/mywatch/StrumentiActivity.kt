@@ -107,6 +107,13 @@ class StrumentiActivity : ComponentActivity() {
         colonna.addView(tasto("Prova il video") {
             startActivity(Intent(this, TrovaTelefonoActivity::class.java))
         })
+        // I passi che hanno chiuso l'app restano disattivati; qui si riattivano tutti
+        colonna.addView(tasto("Riattiva i passi disattivati e riprova") {
+            for (n in listOf("salta", "in_corso")) DiagnosiTrova.scriviRighe(this, n, emptyList())
+            for (n in listOf("problema", "errore", "errore_letto")) DiagnosiTrova.scriviTesto(this, n, "")
+            aggiornaStati()
+            startActivity(Intent(this, TrovaTelefonoActivity::class.java))
+        })
 
         // --- Sveglie già nel telefono ---
         colonna.addView(titolo("Sveglie già nel telefono"))
