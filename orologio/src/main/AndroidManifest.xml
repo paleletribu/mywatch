@@ -3,7 +3,6 @@
     <uses-feature android:name="android.hardware.type.watch"/>
     <application android:label="MyWatch" android:icon="@android:drawable/ic_dialog_info"
         android:theme="@android:style/Theme.DeviceDefault">
-        <uses-library android:name="com.google.android.wearable" android:required="false"/>
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true"/>
         <activity android:name="it.paleletribu.mywatch.Principale" android:exported="true">
             <intent-filter>
