@@ -15,8 +15,24 @@ import com.google.android.gms.wearable.Wearable
 class Principale : Activity() {
     private lateinit var stato: TextView
 
+    private fun salvaErrore(t: Throwable) {
+        try {
+            getSharedPreferences("err", MODE_PRIVATE).edit()
+                .putString("ultimo", android.util.Log.getStackTraceString(t).take(1500)).apply()
+        } catch (_: Throwable) { }
+    }
+
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
+        val vecchio = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { th, e -> salvaErrore(e); vecchio?.uncaughtException(th, e) }
+        try { costruisci() } catch (e: Throwable) {
+            salvaErrore(e)
+            setContentView(TextView(this).apply { textSize = 11f; text = "Errore all'avvio:\n" + android.util.Log.getStackTraceString(e).take(900) })
+        }
+    }
+
+    private fun costruisci() {
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -29,23 +45,25 @@ class Principale : Activity() {
         }
         stato = TextView(this).apply {
             setTextColor(Color.LTGRAY); textSize = 12f; gravity = Gravity.CENTER
-            text = "MyWatch Mk 26"
+            text = "MyWatch Mk 27"
         }
+        val prec = getSharedPreferences("err", MODE_PRIVATE).getString("ultimo", null)
+        if (prec != null) stato.text = "Errore precedente:\n" + prec.take(700)
         col.addView(tasto)
         col.addView(stato)
         setContentView(col)
-        mostraCollegamento()
+        if (prec == null) mostraCollegamento()
     }
 
     // All'apertura mostra quanti telefoni vede il canale di Wear OS
-    private fun mostraCollegamento() {
+    private fun mostraCollegamento() { try {
         Wearable.getNodeClient(this).connectedNodes
             .addOnSuccessListener { n ->
-                stato.text = "Mk 26 · telefoni collegati: ${n.size}" +
+                stato.text = "Mk 27 · telefoni collegati: ${n.size}" +
                     n.joinToString("") { "\n" + it.displayName }
             }
-            .addOnFailureListener { stato.text = "Mk 26 · canale Wear OS non disponibile: ${it.message}" }
-    }
+            .addOnFailureListener { stato.text = "Mk 27 · canale Wear OS non disponibile: ${it.message}" }
+    } catch (e: Throwable) { stato.text = "Mk 27 · errore: ${e.javaClass.simpleName} ${e.message}" } }
 
     private fun invia() {
         stato.text = "Cerco il telefono…"
