@@ -8,8 +8,8 @@ android {
         applicationId = "it.paleletribu.mywatch"
         minSdk = 30
         targetSdk = 35
-        versionCode = 29
-        versionName = "Mk 29"
+        versionCode = 30
+        versionName = "Mk 30"
     }
     signingConfigs {
         create("mia") {
@@ -25,6 +25,4 @@ android {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.15.0")
-    implementation("com.google.android.gms:play-services-wearable:18.2.0")
 }
