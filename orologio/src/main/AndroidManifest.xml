@@ -5,7 +5,7 @@
         android:theme="@android:style/Theme.DeviceDefault">
         <uses-library android:name="com.google.android.wearable" android:required="false"/>
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true"/>
-        <activity android:name=".Principale" android:exported="true">
+        <activity android:name="it.paleletribu.mywatch.Principale" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

@@ -45,7 +45,7 @@ class Principale : Activity() {
         }
         stato = TextView(this).apply {
             setTextColor(Color.LTGRAY); textSize = 12f; gravity = Gravity.CENTER
-            text = "MyWatch Mk 27"
+            text = "MyWatch Mk 28"
         }
         val prec = getSharedPreferences("err", MODE_PRIVATE).getString("ultimo", null)
         if (prec != null) stato.text = "Errore precedente:\n" + prec.take(700)
@@ -59,11 +59,11 @@ class Principale : Activity() {
     private fun mostraCollegamento() { try {
         Wearable.getNodeClient(this).connectedNodes
             .addOnSuccessListener { n ->
-                stato.text = "Mk 27 · telefoni collegati: ${n.size}" +
+                stato.text = "Mk 28 · telefoni collegati: ${n.size}" +
                     n.joinToString("") { "\n" + it.displayName }
             }
-            .addOnFailureListener { stato.text = "Mk 27 · canale Wear OS non disponibile: ${it.message}" }
-    } catch (e: Throwable) { stato.text = "Mk 27 · errore: ${e.javaClass.simpleName} ${e.message}" } }
+            .addOnFailureListener { stato.text = "Mk 28 · canale Wear OS non disponibile: ${it.message}" }
+    } catch (e: Throwable) { stato.text = "Mk 28 · errore: ${e.javaClass.simpleName} ${e.message}" } }
 
     private fun invia() {
         stato.text = "Cerco il telefono…"
