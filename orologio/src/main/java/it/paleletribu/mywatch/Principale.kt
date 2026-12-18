@@ -29,11 +29,22 @@ class Principale : Activity() {
         }
         stato = TextView(this).apply {
             setTextColor(Color.LTGRAY); textSize = 12f; gravity = Gravity.CENTER
-            text = "MyWatch Mk 25"
+            text = "MyWatch Mk 26"
         }
         col.addView(tasto)
         col.addView(stato)
         setContentView(col)
+        mostraCollegamento()
+    }
+
+    // All'apertura mostra quanti telefoni vede il canale di Wear OS
+    private fun mostraCollegamento() {
+        Wearable.getNodeClient(this).connectedNodes
+            .addOnSuccessListener { n ->
+                stato.text = "Mk 26 · telefoni collegati: ${n.size}" +
+                    n.joinToString("") { "\n" + it.displayName }
+            }
+            .addOnFailureListener { stato.text = "Mk 26 · canale Wear OS non disponibile: ${it.message}" }
     }
 
     private fun invia() {

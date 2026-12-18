@@ -216,6 +216,8 @@ class StrumentiActivity : ComponentActivity() {
         aggiornaStati()
     }
 
+    private var orologiWear = "controllo…"
+
     private fun aggiornaStati() {
         if (!::statoTrova.isInitialized) return
         statoBilancia.text = Bilancia.avvia(this) + "\nPesate ricevute: ${Bilancia.totale(this)}" +
@@ -223,7 +225,16 @@ class StrumentiActivity : ComponentActivity() {
         statoTrova.text = "Accesso alle notifiche: " +
             (if (TrovaTelefono.accessoConcesso(this)) "concesso" else "NON concesso") +
             "\nUltimo evento rilevato: ${TrovaTelefono.ultimoEvento(this)}" + DiagnosiTrova.riassunto(this) +
-            "\n\n" + TrovaTelefono.diagnosiTesto(this)
+            "\n\n" + TrovaTelefono.diagnosiTesto(this) + "\nOrologi nel canale Wear OS: " + orologiWear
+        try {
+            com.google.android.gms.wearable.Wearable.getNodeClient(this).connectedNodes
+                .addOnSuccessListener { n ->
+                    orologiWear = if (n.isEmpty()) "nessuno" else n.joinToString(", ") { it.displayName }
+                    statoTrova.text = statoTrova.text.toString().substringBefore("\nOrologi nel canale") +
+                        "\nOrologi nel canale Wear OS: " + orologiWear
+                }
+                .addOnFailureListener { orologiWear = "non disponibile (" + it.message + ")" }
+        } catch (e: Exception) { orologiWear = "non disponibile" }
         val prossima = Sveglie.prossimaSistema(this)
         val base = if (prossima == null) "Prossima sveglia di sistema: nessuna attiva."
             else "Prossima sveglia di sistema: %02d:%02d (giorno %d della settimana)."
