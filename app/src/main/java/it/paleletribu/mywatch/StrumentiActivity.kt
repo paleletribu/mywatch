@@ -104,6 +104,11 @@ class StrumentiActivity : ComponentActivity() {
         colonna.addView(tasto("Apri impostazioni accesso notifiche") {
             TrovaTelefono.apriImpostazioni(this)
         })
+        colonna.addView(tasto("Avvia diagnosi notifiche (90 s)") {
+            TrovaTelefono.avviaDiagnosi(this)
+            aggiornaStati()
+        })
+        colonna.addView(tasto("Aggiorna l'elenco della diagnosi") { aggiornaStati() })
         colonna.addView(tasto("Prova il video") {
             startActivity(Intent(this, TrovaTelefonoActivity::class.java))
         })
@@ -217,7 +222,8 @@ class StrumentiActivity : ComponentActivity() {
             "\nUltima: ${Bilancia.ultima(this)}"
         statoTrova.text = "Accesso alle notifiche: " +
             (if (TrovaTelefono.accessoConcesso(this)) "concesso" else "NON concesso") +
-            "\nUltimo evento rilevato: ${TrovaTelefono.ultimoEvento(this)}" + DiagnosiTrova.riassunto(this)
+            "\nUltimo evento rilevato: ${TrovaTelefono.ultimoEvento(this)}" + DiagnosiTrova.riassunto(this) +
+            "\n\n" + TrovaTelefono.diagnosiTesto(this)
         val prossima = Sveglie.prossimaSistema(this)
         val base = if (prossima == null) "Prossima sveglia di sistema: nessuna attiva."
             else "Prossima sveglia di sistema: %02d:%02d (giorno %d della settimana)."

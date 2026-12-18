@@ -44,7 +44,38 @@ object TrovaTelefono {
         return attivi.split(':').any { it.equals(mio, ignoreCase = true) }
     }
 
+    // Diagnosi: per 90 secondi registra app, titolo e testo di ogni notifica
+    // (solo sul telefono, mai inviato), per capire che cosa manda l'orologio.
+    fun avviaDiagnosi(c: Context) {
+        scelte(c).edit().putLong("diagnosi_fino", System.currentTimeMillis() + 90_000)
+            .putString("diagnosi_log", "").apply()
+    }
+    fun diagnosiAttiva(c: Context) = System.currentTimeMillis() < scelte(c).getLong("diagnosi_fino", 0)
+    fun diagnosiTesto(c: Context): String {
+        val log = scelte(c).getString("diagnosi_log", "") ?: ""
+        val fino = scelte(c).getLong("diagnosi_fino", 0)
+        if (fino == 0L) return "Diagnosi non ancora avviata."
+        val stato = if (diagnosiAttiva(c)) "IN CORSO (90 s): premi ora Trova telefono sull'orologio, poi riapri qui."
+                    else "terminata."
+        return "Diagnosi notifiche: $stato\n" + (if (log.isBlank()) "Nessuna notifica ricevuta." else log)
+    }
+    fun registraDiagnosi(c: Context, riga: String) {
+        val p = scelte(c)
+        val nuovo = (p.getString("diagnosi_log", "") ?: "") + "• " + riga + "\n"
+        p.edit().putString("diagnosi_log", nuovo.takeLast(3000)).apply()
+    }
+
     fun apriImpostazioni(c: Context) {
+        // Android 11+: apre direttamente la schermata di MyWatch
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            try {
+                c.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                    .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                        ComponentName(c, AscoltoNotifiche::class.java).flattenToString())
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return
+            } catch (_: Exception) { }
+        }
         try {
             c.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -60,6 +91,11 @@ class AscoltoNotifiche : NotificationListenerService() {
         val n = sbn.notification ?: return
         val titolo = n.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         val testo = n.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+        if (TrovaTelefono.diagnosiAttiva(this)) {
+            val ora = SimpleDateFormat("HH:mm:ss", Locale.ITALIAN).format(Date())
+            TrovaTelefono.registraDiagnosi(this,
+                "$ora ${sbn.packageName} | ${titolo.take(40)} | ${testo.take(60)} | cat=${n.category}")
+        }
         val insieme = "$titolo $testo".lowercase(Locale.ITALIAN)
         if (TrovaTelefono.paroleChiave.none { insieme.contains(it) }) return
 
