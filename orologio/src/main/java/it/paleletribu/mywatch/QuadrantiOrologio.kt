@@ -33,6 +33,11 @@ class QuadrantiOrologio : Activity() {
             Aggiornamento.avvia(c, "WatchPQuadrante1.apk",
                 "Fatto. Tieni premuto sul quadrante attuale, scorri e scegli WatchP 1.")
         })
+        col.addView(Stile.tasto(this, "Installa quadrante WatchP 2", primario = true) {
+            Aggiornamento.messaggio = { info.text = it }
+            Aggiornamento.avvia(c, "WatchPQuadrante2.apk",
+                "Fatto. Tieni premuto sul quadrante attuale, scorri e scegli WatchP 2.")
+        })
         col.addView(Stile.tasto(this, "Cerca nuovi quadranti") {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW,

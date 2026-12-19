@@ -2,7 +2,7 @@ name: APK
 on:
   push:
     branches: [main]
-    paths: ['app/**', 'orologio/**', 'quadrante/**', '*.kts', 'gradle.properties', '.github/workflows/apk.yml']
+    paths: ['app/**', 'orologio/**', 'quadrante/**', 'quadrante2/**', '*.kts', 'gradle.properties', '.github/workflows/apk.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -27,6 +27,7 @@ jobs:
       - run: cp app/build/outputs/apk/release/app-release.apk MyWatch.apk
       - run: cp orologio/build/outputs/apk/release/orologio-release.apk MyWatchOrologio.apk
       - run: cp quadrante/build/outputs/apk/release/quadrante-release.apk WatchPQuadrante1.apk
+      - run: cp quadrante2/build/outputs/apk/release/quadrante2-release.apk WatchPQuadrante2.apk
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: mk-${{ env.MK }}
@@ -35,3 +36,4 @@ jobs:
             MyWatch.apk
             MyWatchOrologio.apk
             WatchPQuadrante1.apk
+            WatchPQuadrante2.apk

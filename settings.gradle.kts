@@ -4,3 +4,4 @@ rootProject.name = "WatchP"
 include(":app")
 include(":orologio")
 include(":quadrante")
+include(":quadrante2")

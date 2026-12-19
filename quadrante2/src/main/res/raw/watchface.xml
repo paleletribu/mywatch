@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WatchFace width="450" height="450">
+  <Scene backgroundColor="#FF0A0E12">
+    <PartDraw x="17" y="17" width="416" height="416">
+      <Arc centerX="208" centerY="208" height="416" width="416" startAngle="290" endAngle="350" direction="CLOCKWISE">
+        <Stroke thickness="10" color="#FF1D2830" cap="ROUND"/>
+      </Arc>
+    </PartDraw>
+    <PartDraw x="17" y="17" width="416" height="416">
+      <Arc centerX="208" centerY="208" height="416" width="416" startAngle="290" endAngle="350" direction="CLOCKWISE">
+        <Transform target="endAngle" value="290 + min([BATTERY_PERCENT], 100) * 0.6"/><Stroke thickness="10" color="#FF27D3B0" cap="ROUND"/>
+      </Arc>
+    </PartDraw>
+    <PartDraw x="35" y="35" width="380" height="380">
+      <Arc centerX="190" centerY="190" height="380" width="380" startAngle="290" endAngle="350" direction="CLOCKWISE">
+        <Stroke thickness="3" color="#FF2A3944" cap="ROUND"/>
+      </Arc>
+    </PartDraw>
+    <PartText x="62" y="104" width="110" height="22">
+      <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="18" color="#FF8FA0A6" weight="BOLD"><Template>PWR</Template></Font></Text>
+    </PartText>
+    <PartText x="52" y="124" width="130" height="46">
+      <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="40" color="#FF27D3B0" weight="BOLD"><Template>%d<Parameter expression="[BATTERY_PERCENT]"/></Template></Font></Text>
+    </PartText>
+    <PartDraw x="236" y="70" width="140" height="96">
+      <Rectangle x="0" y="0" width="140" height="96"><Fill color="#FF151C22"/><Stroke thickness="2" color="#FF2A3944"/></Rectangle>
+    </PartDraw>
+    <PartText x="244" y="76" width="124" height="22">
+      <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="18" color="#FF8FA0A6" weight="BOLD"><Template>BPM</Template></Font></Text>
+    </PartText>
+    <PartText x="244" y="96" width="124" height="32">
+      <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="30" color="#FFFF4D4D" weight="BOLD"><Template>%d<Parameter expression="round([HEART_RATE])"/></Template></Font></Text>
+    </PartText>
+    <PartText x="244" y="126" width="124" height="18">
+      <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="16" color="#FF8FA0A6" weight="BOLD"><Template>PASSI</Template></Font></Text>
+    </PartText>
+    <PartText x="244" y="142" width="124" height="24">
+      <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="22" color="#FFFFFFFF" weight="BOLD"><Template>%d<Parameter expression="[STEP_COUNT]"/></Template></Font></Text>
+    </PartText>
+    <PartDraw x="60" y="176" width="330" height="36">
+      <Rectangle x="0" y="0" width="330" height="36"><Fill color="#FF10161B"/><Stroke thickness="2" color="#FF2A3944"/></Rectangle>
+    </PartDraw>
+    <DigitalClock x="60" y="176" width="330" height="36">
+      <TimeText format="EEE d MMM" hourFormat="SYNC_TO_DEVICE" x="0" y="0" width="330" height="36" align="CENTER">
+        <Font family="SYNC_TO_DEVICE" size="26" color="#FFFFFFFF" weight="BOLD"/>
+      </TimeText>
+    </DigitalClock>
+    <PartDraw x="36" y="218" width="378" height="112">
+      <Rectangle x="0" y="0" width="378" height="112"><Fill color="#FF151C22"/><Stroke thickness="2" color="#FF2A3944"/></Rectangle>
+    </PartDraw>
+    <DigitalClock x="36" y="218" width="378" height="112">
+      <TimeText format="HH:mm" hourFormat="SYNC_TO_DEVICE" x="0" y="0" width="306" height="112" align="CENTER">
+        <Font family="SYNC_TO_DEVICE" size="96" color="#FFFFFFFF" weight="BOLD"/>
+      </TimeText>
+    </DigitalClock>
+    <DigitalClock x="344" y="240" width="64" height="40">
+      <Variant mode="AMBIENT" target="alpha" value="0"/>
+      <TimeText format="ss" hourFormat="SYNC_TO_DEVICE" x="0" y="0" width="64" height="40" align="CENTER">
+        <Font family="SYNC_TO_DEVICE" size="34" color="#FF27D3B0" weight="BOLD"/>
+      </TimeText>
+    </DigitalClock>
+    <PartDraw x="17" y="17" width="416" height="416">
+      <Arc centerX="208" centerY="208" height="416" width="416" startAngle="190" endAngle="250" direction="CLOCKWISE">
+        <Stroke thickness="10" color="#FF1D2830" cap="ROUND"/>
+      </Arc>
+    </PartDraw>
+    <PartDraw x="17" y="17" width="416" height="416">
+      <Arc centerX="208" centerY="208" height="416" width="416" startAngle="190" endAngle="250" direction="CLOCKWISE">
+        <Transform target="endAngle" value="190 + min([STEP_COUNT] / [STEP_GOAL], 1) * 60"/><Stroke thickness="10" color="#FFFF4D4D" cap="ROUND"/>
+      </Arc>
+    </PartDraw>
+    <PartDraw x="35" y="35" width="380" height="380">
+      <Arc centerX="190" centerY="190" height="380" width="380" startAngle="190" endAngle="250" direction="CLOCKWISE">
+        <Stroke thickness="3" color="#FF2A3944" cap="ROUND"/>
+      </Arc>
+    </PartDraw>
+    <PartText x="250" y="350" width="150" height="20">
+      <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="18" color="#FF8FA0A6" weight="BOLD"><Template>OBIETTIVO</Template></Font></Text>
+    </PartText>
+    <PartText x="250" y="370" width="150" height="40">
+      <Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="34" color="#FFFFFFFF" weight="BOLD"><Template>%d%%<Parameter expression="min([STEP_COUNT] / [STEP_GOAL] * 100, 999)"/></Template></Font></Text>
+    </PartText>
+  </Scene>
+</WatchFace>
