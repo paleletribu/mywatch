@@ -23,7 +23,7 @@ class Principale : Activity() {
         }
         stato = TextView(this).apply {
             setTextColor(Color.LTGRAY); textSize = 12f; gravity = Gravity.CENTER
-            text = "MyWatch Mk 31 · avvio ok"
+            text = "MyWatch Mk 32 · avvio ok"
         }
         val tasto = Button(this).apply {
             text = "Trova telefono"
@@ -33,7 +33,14 @@ class Principale : Activity() {
             text = "Telefoni visti"
             setOnClickListener { vedi() }
         }
-        col.addView(tasto); col.addView(prova); col.addView(stato)
+        val aggiorna = Button(this).apply {
+            text = "Aggiorna app"
+            setOnClickListener {
+                try { Aggiornamento.avvia(this@Principale) { stato.text = it } }
+                catch (e: Throwable) { stato.text = "Errore: ${e.javaClass.simpleName} ${e.message}" }
+            }
+        }
+        col.addView(tasto); col.addView(prova); col.addView(aggiorna); col.addView(stato)
         setContentView(col)
     }
 
