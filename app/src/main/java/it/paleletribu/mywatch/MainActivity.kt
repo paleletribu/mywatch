@@ -193,9 +193,19 @@ class MainActivity : ComponentActivity() {
         super.onPause()
     }
 
+    override fun onDestroy() {
+        Aggiorna.avanza = null; Aggiorna.fine = null
+        super.onDestroy()
+    }
+
     // Scarica il nuovo APK e apre l'installazione di Android
     private fun aggiorna() {
-        if (scarico) return
+        if (scarico || Aggiorna.inCorso) {
+            scarico = true
+            Aggiorna.avanza = { l, t -> avanzamento(l, t) }
+            Aggiorna.fine = { e -> runOnUiThread { scarico = false; esito(e) } }
+            return
+        }
         // Senza il permesso «installa app sconosciute» Android (soprattutto su Xiaomi)
         // non mostra nulla: si apre la pagina giusta delle impostazioni.
         if (!packageManager.canRequestPackageInstalls()) {
@@ -209,44 +219,11 @@ class MainActivity : ComponentActivity() {
             return
         }
         scarico = true
-        lifecycleScope.launch {
-            try {
-                val file = withContext(Dispatchers.IO) {
-                    val f = File(File(cacheDir, "agg").apply { mkdirs() }, "MyWatch.apk")
-                    val c = URL(ULTIMO_APK).openConnection() as HttpURLConnection
-                    c.connectTimeout = 20000
-                    c.readTimeout = 30000
-                    try {
-                        check(c.responseCode == 200) { "risposta ${c.responseCode}" }
-                        val totale = c.contentLengthLong
-                        c.inputStream.use { entrata -> f.outputStream().use { uscita ->
-                            val blocco = ByteArray(32768)
-                            var letti = 0L
-                            var ultimo = 0L
-                            while (true) {
-                                val n = entrata.read(blocco)
-                                if (n < 0) break
-                                uscita.write(blocco, 0, n)
-                                letti += n
-                                val ora = System.currentTimeMillis()
-                                if (ora - ultimo > 150) { ultimo = ora; avanzamento(letti, totale) }
-                            }
-                            avanzamento(letti, totale)
-                        } }
-                    } finally { c.disconnect() }
-                    f
-                }
-                val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.file", file)
-                startActivity(Intent(Intent.ACTION_VIEW)
-                    .setDataAndType(uri, "application/vnd.android.package-archive")
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-                esito(null)
-            } catch (errore: Exception) {
-                esito(errore.message ?: errore.javaClass.simpleName)
-            } finally {
-                scarico = false
-            }
-        }
+        Aggiorna.avanza = { l, t -> avanzamento(l, t) }
+        Aggiorna.fine = { e -> runOnUiThread { scarico = false; esito(e) } }
+        // Il download gira in un servizio: continua anche a schermo spento
+        androidx.core.content.ContextCompat.startForegroundService(this,
+            Intent(this, AggiornaServizio::class.java))
     }
 
     // Avanzamento del download, per la barra nella pagina

@@ -3,6 +3,11 @@
     <queries><package android:name="com.android.vending"/></queries>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
     <uses-feature android:name="android.hardware.type.watch"/>
     <application android:label="MyWatch" android:icon="@mipmap/icona" android:roundIcon="@mipmap/icona_round"
         android:theme="@android:style/Theme.DeviceDefault">
@@ -13,6 +18,8 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <service android:name="it.paleletribu.mywatch.AggiornaServizio" android:exported="false"
+            android:foregroundServiceType="dataSync"/>
         <activity android:name="it.paleletribu.mywatch.SveglieOrologio" android:exported="false"/>
         <activity android:name="it.paleletribu.mywatch.QuadrantiOrologio" android:exported="false"/>
     </application>

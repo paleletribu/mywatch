@@ -30,7 +30,7 @@ class Principale : Activity() {
             setBackgroundColor(Color.BLACK)
             setPadding(Stile.dp(c, 22), Stile.dp(c, 40), Stile.dp(c, 22), Stile.dp(c, 56))
         }
-        stato = Stile.nota(this, "Mk 37")
+        stato = Stile.nota(this, "Mk 38")
         cerchio = Cerchio(this).apply { visibility = View.GONE }
 
         col.addView(Stile.titolo(this, "MyWatch"))
@@ -50,17 +50,35 @@ class Principale : Activity() {
             sicuro { Collegamento.vedi(c) { stato.text = it } }
         })
         col.addView(Stile.tasto(this, "Aggiorna app") {
-            sicuro {
-                Aggiornamento.avvia(c, { p ->
-                    cerchio.visibility = if (p == -2) View.GONE else View.VISIBLE
-                    if (p != -2) cerchio.valore = p
-                }) { stato.text = it }
-            }
+            sicuro { Aggiornamento.avvia(c) }
         })
         col.addView(stato)
         setContentView(ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(col) })
         // Barra di avanzamento sul bordo dell'orologio, sopra a tutto
         addContentView(cerchio, ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+
+    // Rimette in vista lo stato dell'aggiornamento, anche se lo schermo si era spento
+    override fun onResume() {
+        super.onResume()
+        Aggiornamento.progresso = { p ->
+            cerchio.visibility = if (p == -2) View.GONE else View.VISIBLE
+            if (p != -2) cerchio.valore = p
+        }
+        Aggiornamento.messaggio = { stato.text = it }
+        val p = Aggiornamento.ultimoP
+        if (Aggiornamento.inCorso && p != -2) { cerchio.visibility = View.VISIBLE; cerchio.valore = p }
+        if (Aggiornamento.ultimoMsg.isNotEmpty()) stato.text = Aggiornamento.ultimoMsg
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 5)
+        } catch (_: Throwable) { }
+    }
+
+    override fun onPause() {
+        Aggiornamento.progresso = null; Aggiornamento.messaggio = null
+        super.onPause()
     }
 }

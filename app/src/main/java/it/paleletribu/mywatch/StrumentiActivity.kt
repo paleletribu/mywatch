@@ -70,7 +70,7 @@ class StrumentiActivity : ComponentActivity() {
             setPadding(48, 48, 48, 48)
         }
         fun titolo(t: String) = TextView(this).apply {
-            text = t; textSize = 22f; setTextColor(Color.WHITE)
+            text = t; textSize = 22f; setTextColor(Color.parseColor("#27D3B0"))
             setPadding(0, 40, 0, 12)
         }
         fun testo(t: String) = TextView(this).apply {
@@ -78,11 +78,19 @@ class StrumentiActivity : ComponentActivity() {
             setPadding(0, 8, 0, 8)
         }
         fun tasto(t: String, azione: () -> Unit) = Button(this).apply {
-            text = t; textSize = 16f
+            text = t; textSize = 16f; isAllCaps = false
+            setTextColor(Color.WHITE)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 80f
+                setColor(Color.parseColor("#1B2630"))
+                setStroke(3, Color.parseColor("#5527D3B0"))
+            }
+            stateListAnimator = null
+            setPadding(32, 28, 32, 28)
             setOnClickListener { azione() }
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                .apply { topMargin = 12 }
+                .apply { topMargin = 18 }
         }
         fun campo(suggerimento: String, tipo: Int = InputType.TYPE_CLASS_TEXT) = EditText(this).apply {
             hint = suggerimento; inputType = tipo
