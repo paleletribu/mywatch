@@ -24,4 +24,16 @@ object Collegamento {
             }
             .addOnFailureListener { esito("Errore: ${it.message}") }
     }
+
+    // Manda un messaggio a tutti i telefoni collegati
+    fun manda(c: Context, percorso: String, dati: String, esito: (String) -> Unit) {
+        Wearable.getNodeClient(c).connectedNodes
+            .addOnSuccessListener { nodi ->
+                if (nodi.isEmpty()) { esito("Telefono non collegato"); return@addOnSuccessListener }
+                for (n in nodi) Wearable.getMessageClient(c).sendMessage(n.id, percorso, dati.toByteArray())
+                    .addOnSuccessListener { esito("Inviato") }
+                    .addOnFailureListener { esito("Errore: ${it.message}") }
+            }
+            .addOnFailureListener { esito("Errore: ${it.message}") }
+    }
 }

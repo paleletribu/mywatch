@@ -68,7 +68,7 @@
         <service android:name=".DaOrologio" android:exported="true">
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED"/>
-                <data android:scheme="wear" android:host="*" android:path="/trova"/>
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/"/>
             </intent-filter>
         </service>
         <receiver android:name=".BilanciaRicevitore" android:exported="false"/>

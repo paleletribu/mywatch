@@ -32,6 +32,7 @@ import android.widget.VideoView
 // di sistema. Se l'app dovesse comunque chiudersi, l'errore viene salvato e
 // compare in cima allo schermo alla prova successiva.
 class TrovaTelefonoActivity : Activity() {
+    companion object { @Volatile var corrente: TrovaTelefonoActivity? = null }
     private var video: VideoView? = null
     private var avviso: TextView? = null
     private var suonoDiRiserva: MediaPlayer? = null
@@ -43,6 +44,7 @@ class TrovaTelefonoActivity : Activity() {
 
     override fun onCreate(stato: Bundle?) {
         super.onCreate(stato)
+        corrente = this
         // Se la volta scorsa un passo ha chiuso l'app, da ora quel passo si salta
         try { leggiProblemi() } catch (_: Throwable) { }
         proteggi("gestore errori") { installaGestoreErrori() }
@@ -248,6 +250,7 @@ class TrovaTelefonoActivity : Activity() {
 
     override fun onDestroy() {
         inChiusura = true
+        if (corrente === this) corrente = null
         try { DiagnosiTrova.scriviRighe(this, "in_corso", emptyList()) } catch (_: Throwable) { }
         try { video?.stopPlayback() } catch (_: Throwable) { }
         try { suonoDiRiserva?.release() } catch (_: Throwable) { }

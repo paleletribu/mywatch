@@ -6,7 +6,9 @@ import android.os.Bundle
 import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
+import android.content.Intent
 
 // App di MyWatch per l'orologio. All'apertura NON tocca la libreria di Wear OS:
 // la usa solo quando si preme il pulsante, dentro un try/catch.
@@ -23,7 +25,7 @@ class Principale : Activity() {
         }
         stato = TextView(this).apply {
             setTextColor(Color.LTGRAY); textSize = 12f; gravity = Gravity.CENTER
-            text = "MyWatch Mk 32 · avvio ok"
+            text = "MyWatch Mk 33 · avvio ok"
         }
         val tasto = Button(this).apply {
             text = "Trova telefono"
@@ -40,8 +42,18 @@ class Principale : Activity() {
                 catch (e: Throwable) { stato.text = "Errore: ${e.javaClass.simpleName} ${e.message}" }
             }
         }
-        col.addView(tasto); col.addView(prova); col.addView(aggiorna); col.addView(stato)
-        setContentView(col)
+        val ferma = Button(this).apply {
+            text = "Trovato! Ferma"
+            setOnClickListener { try { Collegamento.manda(this@Principale, "/ferma", "") { stato.text = it } }
+                catch (e: Throwable) { stato.text = "Errore: ${e.message}" } }
+        }
+        val sveglie = Button(this).apply {
+            text = "Sveglie"
+            setOnClickListener { try { startActivity(Intent(this@Principale, SveglieOrologio::class.java)) }
+                catch (e: Throwable) { stato.text = "Errore: ${e.message}" } }
+        }
+        col.addView(tasto); col.addView(ferma); col.addView(sveglie); col.addView(prova); col.addView(aggiorna); col.addView(stato)
+        setContentView(ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(col) })
     }
 
     private fun invia() {

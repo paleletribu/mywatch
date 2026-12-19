@@ -6,7 +6,10 @@ import android.app.PendingIntent
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.google.android.gms.wearable.MessageEvent
+import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
+import org.json.JSONArray
+import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -14,7 +17,37 @@ import java.util.Locale
 // Riceve i comandi dall'app MyWatch installata sull'orologio.
 class DaOrologio : WearableListenerService() {
     override fun onMessageReceived(e: MessageEvent) {
-        if (e.path != "/trova") return
+        try {
+            when (e.path) {
+                "/trova" -> trova()
+                "/ferma" -> ferma()
+                "/sveglie" -> rispondiSveglie(e.sourceNodeId)
+                "/sveglia_attiva" -> {
+                    val v = String(e.data).split(":")
+                    Sveglie.trova(this, v[0].toInt())?.let {
+                        Sveglie.salva(this, it.put("attiva", v.getOrNull(1) == "1"))
+                    }
+                    rispondiSveglie(e.sourceNodeId)
+                }
+            }
+        } catch (_: Throwable) { }
+    }
+
+    private fun rispondiSveglie(nodo: String) {
+        val a = JSONArray()
+        for (s in Sveglie.lista(this)) a.put(JSONObject()
+            .put("id", s.getInt("id")).put("nome", s.optString("nome"))
+            .put("ora", s.getInt("ora")).put("minuto", s.getInt("minuto"))
+            .put("attiva", s.optBoolean("attiva", true)))
+        Wearable.getMessageClient(this).sendMessage(nodo, "/sveglie_ris", a.toString().toByteArray())
+    }
+
+    private fun ferma() {
+        TrovaTelefonoActivity.corrente?.let { a -> a.runOnUiThread { a.finish() } }
+        getSystemService(NotificationManager::class.java).cancel(1001)
+    }
+
+    private fun trova() {
         val quando = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.ITALIAN).format(Date())
         TrovaTelefono.registra(this, "$quando — comando dall'app dell'orologio")
         val intento = Intent(this, TrovaTelefonoActivity::class.java)
