@@ -8,8 +8,8 @@ android {
         applicationId = "it.paleletribu.mywatch"
         minSdk = 30
         targetSdk = 35
-        versionCode = 39
-        versionName = "Mk 39"
+        versionCode = 40
+        versionName = "Mk 40"
     }
     signingConfigs {
         create("mia") {

@@ -28,7 +28,12 @@ class QuadrantiOrologio : Activity() {
         info = Stile.nota(this, "Per cambiare quadrante: tieni premuto sul quadrante attuale e scorri.")
         col.addView(Stile.titolo(this, "Quadranti"))
         col.addView(info)
-        col.addView(Stile.tasto(this, "Cerca nuovi quadranti", primario = true) {
+        col.addView(Stile.tasto(this, "Installa quadrante WatchP 1", primario = true) {
+            Aggiornamento.messaggio = { info.text = it }
+            Aggiornamento.avvia(c, "WatchPQuadrante1.apk",
+                "Fatto. Tieni premuto sul quadrante attuale, scorri e scegli WatchP 1.")
+        })
+        col.addView(Stile.tasto(this, "Cerca nuovi quadranti") {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW,
                     Uri.parse("market://search?q=watch%20face&c=apps")).setPackage("com.android.vending"))

@@ -19,7 +19,9 @@ object Aggiornamento {
     fun p(v: Int) { ultimoP = v; principale.post { progresso?.invoke(v) } }
     fun m(t: String) { ultimoMsg = t; principale.post { messaggio?.invoke(t) } }
 
-    fun avvia(a: Activity) {
+    const val BASE = "https://github.com/paleletribu/mywatch/releases/latest/download/"
+
+    fun avvia(a: Activity, file: String = "MyWatchOrologio.apk", fine: String = "Aggiornata. Riapri l'app.") {
         if (inCorso) return
         if (!a.packageManager.canRequestPackageInstalls()) {
             m("Serve il permesso «installa app sconosciute»: lo apro. Poi riprova.")
@@ -30,6 +32,7 @@ object Aggiornamento {
             return
         }
         m("Scarico…"); p(-1)
-        a.startForegroundService(Intent(a, AggiornaServizio::class.java))
+        a.startForegroundService(Intent(a, AggiornaServizio::class.java)
+            .putExtra("url", BASE + file).putExtra("fine", fine))
     }
 }

@@ -2,7 +2,7 @@ name: APK
 on:
   push:
     branches: [main]
-    paths: ['app/**', 'orologio/**', '*.kts', 'gradle.properties', '.github/workflows/apk.yml']
+    paths: ['app/**', 'orologio/**', 'quadrante/**', '*.kts', 'gradle.properties', '.github/workflows/apk.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -26,6 +26,7 @@ jobs:
         run: echo "MK=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)" >> "$GITHUB_ENV"
       - run: cp app/build/outputs/apk/release/app-release.apk MyWatch.apk
       - run: cp orologio/build/outputs/apk/release/orologio-release.apk MyWatchOrologio.apk
+      - run: cp quadrante/build/outputs/apk/release/quadrante-release.apk WatchPQuadrante1.apk
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: mk-${{ env.MK }}
@@ -33,3 +34,4 @@ jobs:
           files: |
             MyWatch.apk
             MyWatchOrologio.apk
+            WatchPQuadrante1.apk

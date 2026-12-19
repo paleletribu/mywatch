@@ -3,3 +3,4 @@ dependencyResolutionManagement { repositories { google(); mavenCentral() } }
 rootProject.name = "WatchP"
 include(":app")
 include(":orologio")
+include(":quadrante")

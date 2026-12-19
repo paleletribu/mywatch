@@ -22,7 +22,8 @@ import java.net.URL
 // Scarica e installa l'aggiornamento in un servizio in primo piano:
 // continua anche se lo schermo dell'orologio si spegne.
 class AggiornaServizio : Service() {
-    private val URL_APK = "https://github.com/paleletribu/mywatch/releases/latest/download/MyWatchOrologio.apk"
+    private var urlApk = ""
+    private var testoFine = "Aggiornata. Riapri l'app."
     private val AZIONE = "it.paleletribu.mywatch.orologio.INSTALLA"
     private var wl: PowerManager.WakeLock? = null
 
@@ -31,6 +32,8 @@ class AggiornaServizio : Service() {
     override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int {
         if (Aggiornamento.inCorso) return START_NOT_STICKY
         Aggiornamento.inCorso = true
+        urlApk = i?.getStringExtra("url") ?: (Aggiornamento.BASE + "MyWatchOrologio.apk")
+        testoFine = i?.getStringExtra("fine") ?: testoFine
         val gestore = getSystemService(NotificationManager::class.java)
         gestore.createNotificationChannel(NotificationChannel("aggiorna", "Aggiornamento", NotificationManager.IMPORTANCE_HIGH))
         val n = nota(-1)
@@ -41,7 +44,7 @@ class AggiornaServizio : Service() {
         Thread {
             try {
                 val file = File(cacheDir, "orologio.apk")
-                val c = URL(URL_APK).openConnection() as HttpURLConnection
+                val c = URL(urlApk).openConnection() as HttpURLConnection
                 c.connectTimeout = 15000; c.readTimeout = 30000; c.instanceFollowRedirects = true
                 if (c.responseCode != 200) { fine("Errore di rete: " + c.responseCode); return@Thread }
                 val tot = c.contentLength
@@ -106,7 +109,7 @@ class AggiornaServizio : Service() {
                                     .setContentIntent(pend).setAutoCancel(true).build())
                             Aggiornamento.m("Conferma l'installazione")
                         }
-                        PackageInstaller.STATUS_SUCCESS -> { c.getSystemService(NotificationManager::class.java).cancel(42); fine("Aggiornata. Riapri l'app.") }
+                        PackageInstaller.STATUS_SUCCESS -> { c.getSystemService(NotificationManager::class.java).cancel(42); fine(testoFine) }
                         else -> fine("Installazione non riuscita: " + it.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))
                     }
                 }
