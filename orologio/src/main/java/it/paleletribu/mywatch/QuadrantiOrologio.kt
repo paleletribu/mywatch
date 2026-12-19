@@ -31,7 +31,7 @@ class QuadrantiOrologio : Activity() {
             } catch (e: Throwable) { info.text = "Negozio non disponibile su questo orologio." }
         })
         col.addView(Stile.nota(this,
-            "I quadranti nuovi si installano dal negozio. Creare quadranti propri da MyWatch non è ancora possibile."))
+            "I quadranti nuovi si installano dal negozio. Creare quadranti propri da WatchP non è ancora possibile."))
         setContentView(ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(col) })
     }
 }

@@ -17,7 +17,7 @@ import com.google.android.gms.wearable.Wearable
 import org.json.JSONArray
 import org.json.JSONObject
 
-// Elenco delle sveglie di MyWatch: tocca una sveglia per accenderla o spegnerla.
+// Elenco delle sveglie di WatchP: tocca una sveglia per accenderla o spegnerla.
 class SveglieOrologio : Activity(), MessageClient.OnMessageReceivedListener {
     private lateinit var lista: LinearLayout
     private lateinit var stato: TextView
@@ -44,7 +44,7 @@ class SveglieOrologio : Activity(), MessageClient.OnMessageReceivedListener {
             Wearable.getMessageClient(this).addListener(this)
             Collegamento.manda(this, "/sveglie", "") { if (it != "Inviato") stato.text = it }
             Handler(Looper.getMainLooper()).postDelayed({
-                if (!risposto) stato.text = "Il telefono non risponde. Aggiorna MyWatch sul telefono all'ultima versione e controlla che sia collegato."
+                if (!risposto) stato.text = "Il telefono non risponde. Aggiorna WatchP sul telefono all'ultima versione e controlla che sia collegato."
             }, 6000)
         } catch (e: Throwable) { stato.text = "Errore: ${e.message}" }
     }
@@ -70,7 +70,7 @@ class SveglieOrologio : Activity(), MessageClient.OnMessageReceivedListener {
         val radice = if (testo.trim().startsWith("[")) JSONObject().put("sveglie", JSONArray(testo)) else JSONObject(testo)
         val a = radice.getJSONArray("sveglie")
         val sistema = radice.optString("sistema", "")
-        if (a.length() == 0) lista.addView(Stile.nota(this, "Nessuna sveglia creata in MyWatch."))
+        if (a.length() == 0) lista.addView(Stile.nota(this, "Nessuna sveglia creata in WatchP."))
         for (i in 0 until a.length()) {
             val s = a.getJSONObject(i)
             val acc = s.getBoolean("attiva")

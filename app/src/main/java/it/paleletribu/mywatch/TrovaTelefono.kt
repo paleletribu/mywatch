@@ -66,7 +66,7 @@ object TrovaTelefono {
     }
 
     fun apriImpostazioni(c: Context) {
-        // Android 11+: apre direttamente la schermata di MyWatch
+        // Android 11+: apre direttamente la schermata di WatchP
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             try {
                 c.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)

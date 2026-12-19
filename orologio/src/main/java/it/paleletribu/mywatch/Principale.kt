@@ -11,7 +11,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-// App di MyWatch per l'orologio. All'apertura NON tocca la libreria di Wear OS:
+// App di WatchP per l'orologio. All'apertura NON tocca la libreria di Wear OS:
 // la usa solo quando si preme un pulsante, dentro un try/catch.
 class Principale : Activity() {
     private lateinit var stato: TextView
@@ -33,7 +33,7 @@ class Principale : Activity() {
         stato = Stile.nota(this, "Mk 38")
         cerchio = Cerchio(this).apply { visibility = View.GONE }
 
-        col.addView(Stile.titolo(this, "MyWatch"))
+        col.addView(Stile.titolo(this, "WatchP"))
         col.addView(Stile.tasto(this, "Trova telefono", primario = true) {
             sicuro { stato.text = "Cerco il telefono…"; Collegamento.invia(c) { stato.text = it } }
         })

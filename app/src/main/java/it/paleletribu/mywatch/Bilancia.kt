@@ -21,7 +21,7 @@ import java.time.ZoneId
 
 // Lettura diretta della Xiaomi Mi Body Composition Scale 2.
 // La bilancia, mentre ti pesi, "trasmette" il peso nei suoi annunci Bluetooth
-// (servizio 0x181B): non serve collegarsi né usare l'app Xiaomi. MyWatch resta
+// (servizio 0x181B): non serve collegarsi né usare l'app Xiaomi. WatchP resta
 // in ascolto con una scansione registrata presso Android (PendingIntent), che
 // continua anche ad app chiusa e riporta qui solo gli annunci della bilancia.
 object Bilancia {

@@ -115,7 +115,7 @@ class TrovaTelefonoActivity : Activity() {
 
     private fun segnala(passo: String, testo: String) {
         try {
-            Log.e("MyWatch", "TrovaTelefono $passo: $testo")
+            Log.e("WatchP", "TrovaTelefono $passo: $testo")
             errori.append(passo).append(" -> ").append(testo).append('\n')
             avviso?.let { it.text = "Errore:\n$errori"; it.visibility = View.VISIBLE }
         } catch (_: Throwable) { }

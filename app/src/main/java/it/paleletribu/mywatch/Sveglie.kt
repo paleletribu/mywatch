@@ -114,7 +114,7 @@ object Sveglie {
             .put("quando", quando.toString())
     }
 
-    // Importazione assistita: ricrea in MyWatch una sveglia già presente
+    // Importazione assistita: ricrea in WatchP una sveglia già presente
     // nel telefono (ora, giorni 1=lunedì..7=domenica, etichetta)
     fun importa(c: Context, nome: String, ora: Int, minuto: Int, giorni: List<Int>) {
         salva(c, JSONObject()

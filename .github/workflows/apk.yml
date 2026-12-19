@@ -29,7 +29,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: mk-${{ env.MK }}
-          name: MyWatch Mk ${{ env.MK }}
+          name: WatchP Mk ${{ env.MK }}
           files: |
             MyWatch.apk
             MyWatchOrologio.apk

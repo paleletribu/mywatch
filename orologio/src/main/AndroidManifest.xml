@@ -9,7 +9,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
     <uses-feature android:name="android.hardware.type.watch"/>
-    <application android:label="MyWatch" android:icon="@mipmap/icona" android:roundIcon="@mipmap/icona_round"
+    <application android:label="WatchP" android:icon="@mipmap/icona" android:roundIcon="@mipmap/icona_round"
         android:theme="@android:style/Theme.DeviceDefault">
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true"/>
         <activity android:name="it.paleletribu.mywatch.Principale" android:exported="true">

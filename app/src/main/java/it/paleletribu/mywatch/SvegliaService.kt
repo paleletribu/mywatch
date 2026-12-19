@@ -46,7 +46,7 @@ class SvegliaService : Service() {
         val avviso: Notification = NotificationCompat.Builder(this, "sveglie")
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(nome)
-            .setContentText("Sveglia di MyWatch")
+            .setContentText("Sveglia di WatchP")
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

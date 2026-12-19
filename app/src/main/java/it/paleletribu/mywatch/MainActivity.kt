@@ -100,7 +100,7 @@ class MainActivity : ComponentActivity() {
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.webViewClient = object : WebViewClient() {
-            // Solo le pagine di MyWatch possono aprirsi qui dentro
+            // Solo le pagine di WatchP possono aprirsi qui dentro
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
                 !request.url.toString().startsWith(PAGINA)
         }

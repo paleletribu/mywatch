@@ -100,7 +100,7 @@ class StrumentiActivity : ComponentActivity() {
         // --- Trova telefono ---
         colonna.addView(titolo("Trova telefono"))
         colonna.addView(testo(
-            "Quando dall'orologio cerchi il telefono, MyWatch ascolta la notifica " +
+            "Quando dall'orologio cerchi il telefono, WatchP ascolta la notifica " +
             "che compare sul telefono e fa partire il video del vetro opaco a tutto " +
             "schermo, con volume alto e vibrazione.\n" +
             "Serve il permesso «accesso alle notifiche»: Android lo concede solo " +
@@ -131,9 +131,9 @@ class StrumentiActivity : ComponentActivity() {
         // --- Sveglie già nel telefono ---
         colonna.addView(titolo("Sveglie già nel telefono"))
         colonna.addView(testo(
-            "Android non consente a MyWatch di leggere tutte le sveglie dell'app " +
+            "Android non consente a WatchP di leggere tutte le sveglie dell'app " +
             "Orologio: si vede solo la prossima che suonerà. Le altre si ricopiano " +
-            "una volta sola qui sotto, poi le gestisce MyWatch insieme alle sue."))
+            "una volta sola qui sotto, poi le gestisce WatchP insieme alle sue."))
         statoSveglie = testo("")
         colonna.addView(statoSveglie)
         val etichetta = campo("Etichetta (es. Lodi)")
@@ -155,14 +155,14 @@ class StrumentiActivity : ComponentActivity() {
             })
         }
         colonna.addView(testo("Senza giorni selezionati suona una volta sola."))
-        colonna.addView(tasto("Importa questa sveglia in MyWatch") {
+        colonna.addView(tasto("Importa questa sveglia in WatchP") {
             val o = ora.text.toString().toIntOrNull()
             val m = minuto.text.toString().toIntOrNull()
             if (o == null || m == null || o !in 0..23 || m !in 0..59) {
                 statoSveglie.text = "Scrivi ora (0-23) e minuto (0-59) della sveglia da importare."
             } else {
                 Sveglie.importa(this, etichetta.text.toString().trim(), o, m, giorniScelti.toList())
-                statoSveglie.text = "Importata: %02d:%02d %s. Ora è tra le sveglie di MyWatch."
+                statoSveglie.text = "Importata: %02d:%02d %s. Ora è tra le sveglie di WatchP."
                     .format(o, m, etichetta.text.toString().trim())
                 aggiornaStati()
             }
@@ -171,7 +171,7 @@ class StrumentiActivity : ComponentActivity() {
         // --- Bilancia Xiaomi ---
         colonna.addView(titolo("Bilancia Xiaomi"))
         colonna.addView(testo(
-            "MyWatch ascolta il Bluetooth e, quando sali sulla Mi Body Composition " +
+            "WatchP ascolta il Bluetooth e, quando sali sulla Mi Body Composition " +
             "Scale 2, registra il peso da solo e lo aggiunge alla scheda Peso. " +
             "Serve il permesso Bluetooth e il Bluetooth acceso. Conta solo la " +
             "pesata stabile (a display fermo). Per la massa grassa servono altezza, " +
@@ -187,7 +187,7 @@ class StrumentiActivity : ComponentActivity() {
         colonna.addView(titolo("Importa dati (Huawei, Zepp, Samsung, Garmin, Fitbit)"))
         colonna.addView(testo(
             "Scegli il file esportato dall'app dell'orologio o della bilancia " +
-            "(CSV, JSON o ZIP). MyWatch riconosce passi, battito, sonno, peso, " +
+            "(CSV, JSON o ZIP). WatchP riconosce passi, battito, sonno, peso, " +
             "massa grassa, BMI, acqua, ossa, muscoli, proteine, grasso viscerale, " +
             "metabolismo basale, altezza, distanza e calorie, li salva nel suo archivio locale " +
             "senza doppioni e conserva anche il file originale. Se il formato " +

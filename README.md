@@ -1,4 +1,4 @@
-# MyWatch
+# WatchP
 
 - `app/` app Android (Health Connect)
 - `docs/` schermate, pubblicate con GitHub Pages: si aggiornano senza reinstallare
@@ -21,7 +21,7 @@ anche con la pagina web non aggiornata):
 2. **Sveglie già nel telefono** (`Sveglie.prossimaSistema`, `Sveglie.importa`):
    mostra la prossima sveglia di sistema (`AlarmManager.nextAlarmClock`) e
    permette di ricopiare una volta sola le altre (ora, giorni, etichetta),
-   che poi MyWatch salva e programma come le sue.
+   che poi WatchP salva e programma come le sue.
 3. **Importatori file** (`Importatori.kt`): selettore CSV/JSON/ZIP, parser
    per export comuni di Huawei Health, Zepp, Samsung Health, Garmin e
    Fitbit; riconosce data, passi, battito, sonno, peso, massa grassa,
@@ -31,7 +31,7 @@ anche con la pagina web non aggiornata):
 ## Limiti reali
 
 - Il pulsante "trova telefono" dell'orologio è una funzione di sistema
-  senza aggancio pubblico: MyWatch parte solo se sul telefono compare una
+  senza aggancio pubblico: WatchP parte solo se sul telefono compare una
   notifica con le parole chiave. Da verificare sul campo (in Strumenti si
   vede l'ultimo evento rilevato). Il permesso di accesso alle notifiche va
   concesso a mano nelle impostazioni di Android.
@@ -49,7 +49,7 @@ anche con la pagina web non aggiornata):
 
 ## Build di prova (Mk 7)
 
-`MyWatch-Mk7-debug.apk` è stato compilato a mano (kotlinc + aapt2 + d8,
+`WatchP-Mk7-debug.apk` è stato compilato a mano (kotlinc + aapt2 + d8,
 firma debug) perché in quell'ambiente Gradle non partiva. È firmato con
 chiave debug: **non si installa sopra** la versione firmata con la chiave
 vera. La release va compilata dal workflow GitHub (`assembleRelease`),

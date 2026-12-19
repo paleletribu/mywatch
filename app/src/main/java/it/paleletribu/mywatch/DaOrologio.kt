@@ -14,7 +14,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-// Riceve i comandi dall'app MyWatch installata sull'orologio.
+// Riceve i comandi dall'app WatchP installata sull'orologio.
 class DaOrologio : WearableListenerService() {
     override fun onMessageReceived(e: MessageEvent) {
         try {

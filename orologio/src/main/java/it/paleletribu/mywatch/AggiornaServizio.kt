@@ -67,7 +67,7 @@ class AggiornaServizio : Service() {
 
     private fun nota(pct: Int): Notification = Notification.Builder(this, "aggiorna")
         .setSmallIcon(android.R.drawable.stat_sys_download)
-        .setContentTitle("Aggiornamento di MyWatch")
+        .setContentTitle("Aggiornamento di WatchP")
         .setContentText(if (pct >= 0) "Scarico… $pct%" else "Scarico…")
         .setProgress(100, pct.coerceAtLeast(0), pct < 0)
         .setOngoing(true).setOnlyAlertOnce(true).build()

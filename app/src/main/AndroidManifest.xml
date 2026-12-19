@@ -29,7 +29,7 @@
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>
     <queries><package android:name="com.google.android.apps.healthdata"/></queries>
 
-    <application android:largeHeap="true" android:label="MyWatch" android:icon="@mipmap/icona" android:roundIcon="@mipmap/icona_round" android:allowBackup="false"
+    <application android:largeHeap="true" android:label="WatchP" android:icon="@mipmap/icona" android:roundIcon="@mipmap/icona_round" android:allowBackup="false"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
@@ -60,7 +60,7 @@
         <!-- Ascolta la notifica del "trova telefono" dell'orologio;
              il permesso si concede dalle impostazioni di Android -->
         <service android:name=".AscoltoNotifiche" android:exported="false"
-            android:label="Trova telefono MyWatch"
+            android:label="Trova telefono WatchP"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService"/>

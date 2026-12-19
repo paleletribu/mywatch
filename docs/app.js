@@ -110,8 +110,8 @@ function quandoSuona(g) {
 function schermataSveglie(c) {
   if (!sv) { c.innerHTML = '<div class="scheda">Per le sveglie serve la Mk 7: tocca <b>Aggiorna</b> in Oggi.</div>'; return; }
   bozza = bozza || vuota();
-  const attenzione = !sv.esatte ? 'Consenti “Sveglie e promemoria” a MyWatch nelle impostazioni del telefono.'
-    : !sv.avvisi ? 'Le notifiche di MyWatch sono spente: accendile, altrimenti la sveglia non compare.' : '';
+  const attenzione = !sv.esatte ? 'Consenti “Sveglie e promemoria” a WatchP nelle impostazioni del telefono.'
+    : !sv.avvisi ? 'Le notifiche di WatchP sono spente: accendile, altrimenti la sveglia non compare.' : '';
   c.innerHTML = (attenzione ? `<div class="scheda">${attenzione}</div>` : '') +
     sv.lista.map(s => `<div class="scheda">
       <div class="riga"><span class="numero">${due(s.ora)}:${due(s.minuto)}</span>
@@ -170,7 +170,7 @@ function disegna() {
   $('titolo').textContent = {oggi:'Oggi', peso:'Peso', andamento:'Andamento', sveglie:'Sveglie'}[s];
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('qui', b.dataset.s === s));
   const c = $('contenuto');
-  if (!nativa) { c.innerHTML = '<div class="scheda">Apri questa pagina dall’app MyWatch sul telefono.</div>'; return; }
+  if (!nativa) { c.innerHTML = '<div class="scheda">Apri questa pagina dall’app WatchP sul telefono.</div>'; return; }
   if (s === 'sveglie') { schermataSveglie(c); return; }
   if (!dati) return;
   if (dati.stato === 'assente') { c.innerHTML = '<div class="scheda">Su questo telefono Health Connect manca o va aggiornato.</div>'; return; }
@@ -281,7 +281,7 @@ if (nativa) {
     else if (m.tipo === 'sveglie') { sv = m; if (schermata() === 'sveglie') disegna(); }
     else if (m.tipo === 'scarico') { progresso = m; aggiornaProgresso(); }
     else if (m.tipo === 'aggiorna') { progresso = null; avviso = !m.errore ? '' : m.errore === 'permesso'
-      ? 'Prima consenti a MyWatch di installare aggiornamenti (ho aperto le impostazioni), poi torna qui e tocca di nuovo Aggiorna.'
+      ? 'Prima consenti a WatchP di installare aggiornamenti (ho aperto le impostazioni), poi torna qui e tocca di nuovo Aggiorna.'
       : 'Scaricamento non riuscito: ' + m.errore; disegna(); }
     else { dati = m; if (schermata() !== 'sveglie') disegna(); }
   };
