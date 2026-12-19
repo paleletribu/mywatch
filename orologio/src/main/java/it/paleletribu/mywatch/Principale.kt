@@ -16,6 +16,10 @@ import android.widget.TextView
 class Principale : Activity() {
     private lateinit var stato: TextView
     private lateinit var cerchio: Cerchio
+    private var scroll: ScrollView? = null
+
+    override fun onGenericMotionEvent(e: android.view.MotionEvent): Boolean =
+        Rotella.scorri(e, scroll) || super.onGenericMotionEvent(e)
 
     private fun sicuro(blocco: () -> Unit) {
         try { blocco() } catch (e: Throwable) { stato.text = "Errore: ${e.javaClass.simpleName} ${e.message}" }
@@ -30,7 +34,7 @@ class Principale : Activity() {
             setBackgroundColor(Color.BLACK)
             setPadding(Stile.dp(c, 22), Stile.dp(c, 40), Stile.dp(c, 22), Stile.dp(c, 56))
         }
-        stato = Stile.nota(this, "Mk 38")
+        stato = Stile.nota(this, "Mk 39")
         cerchio = Cerchio(this).apply { visibility = View.GONE }
 
         col.addView(Stile.titolo(this, "WatchP"))
@@ -53,7 +57,8 @@ class Principale : Activity() {
             sicuro { Aggiornamento.avvia(c) }
         })
         col.addView(stato)
-        setContentView(ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(col) })
+        scroll = ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(col); requestFocus() }
+        setContentView(scroll)
         // Barra di avanzamento sul bordo dell'orologio, sopra a tutto
         addContentView(cerchio, ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))

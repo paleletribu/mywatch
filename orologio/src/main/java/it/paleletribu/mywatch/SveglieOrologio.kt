@@ -22,6 +22,10 @@ class SveglieOrologio : Activity(), MessageClient.OnMessageReceivedListener {
     private lateinit var lista: LinearLayout
     private lateinit var stato: TextView
     private var risposto = false
+    private var scroll: ScrollView? = null
+
+    override fun onGenericMotionEvent(e: android.view.MotionEvent): Boolean =
+        Rotella.scorri(e, scroll) || super.onGenericMotionEvent(e)
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -34,7 +38,8 @@ class SveglieOrologio : Activity(), MessageClient.OnMessageReceivedListener {
         stato = Stile.nota(this, "Cerco le sveglie…")
         lista.addView(Stile.titolo(this, "Sveglie"))
         lista.addView(stato)
-        setContentView(ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(lista) })
+        scroll = ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(lista); requestFocus() }
+        setContentView(scroll)
     }
 
     override fun onResume() {

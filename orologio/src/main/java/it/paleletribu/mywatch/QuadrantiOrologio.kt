@@ -12,6 +12,10 @@ import android.widget.ScrollView
 // Sezione quadranti: apre il negozio dell'orologio e spiega come cambiare quadrante.
 class QuadrantiOrologio : Activity() {
     private lateinit var info: android.widget.TextView
+    private var scroll: ScrollView? = null
+
+    override fun onGenericMotionEvent(e: android.view.MotionEvent): Boolean =
+        Rotella.scorri(e, scroll) || super.onGenericMotionEvent(e)
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -32,6 +36,7 @@ class QuadrantiOrologio : Activity() {
         })
         col.addView(Stile.nota(this,
             "I quadranti nuovi si installano dal negozio. Creare quadranti propri da WatchP non è ancora possibile."))
-        setContentView(ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(col) })
+        scroll = ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(col); requestFocus() }
+        setContentView(scroll)
     }
 }
