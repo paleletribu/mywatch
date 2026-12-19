@@ -25,7 +25,7 @@ class Principale : Activity() {
         }
         stato = TextView(this).apply {
             setTextColor(Color.LTGRAY); textSize = 12f; gravity = Gravity.CENTER
-            text = "MyWatch Mk 33 · avvio ok"
+            text = "MyWatch Mk 34 · avvio ok"
         }
         val tasto = Button(this).apply {
             text = "Trova telefono"

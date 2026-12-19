@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <uses-feature android:name="android.hardware.type.watch"/>
-    <application android:label="MyWatch" android:icon="@android:drawable/ic_dialog_info"
+    <application android:label="MyWatch" android:icon="@mipmap/icona" android:roundIcon="@mipmap/icona_round"
         android:theme="@android:style/Theme.DeviceDefault">
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true"/>
         <activity android:name="it.paleletribu.mywatch.Principale" android:exported="true">
