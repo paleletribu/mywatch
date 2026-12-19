@@ -39,7 +39,10 @@ class DaOrologio : WearableListenerService() {
             .put("id", s.getInt("id")).put("nome", s.optString("nome"))
             .put("ora", s.getInt("ora")).put("minuto", s.getInt("minuto"))
             .put("attiva", s.optBoolean("attiva", true)))
-        Wearable.getMessageClient(this).sendMessage(nodo, "/sveglie_ris", a.toString().toByteArray())
+        val sis = try { Sveglie.prossimaSistema(this) } catch (_: Throwable) { null }
+        val risposta = JSONObject().put("sveglie", a)
+            .put("sistema", if (sis == null) "" else "%02d:%02d".format(sis.getInt("ora"), sis.getInt("minuto")))
+        Wearable.getMessageClient(this).sendMessage(nodo, "/sveglie_ris", risposta.toString().toByteArray())
     }
 
     private fun ferma() {

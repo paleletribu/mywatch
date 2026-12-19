@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries><package android:name="com.android.vending"/></queries>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <uses-feature android:name="android.hardware.type.watch"/>
@@ -13,5 +14,6 @@
             </intent-filter>
         </activity>
         <activity android:name="it.paleletribu.mywatch.SveglieOrologio" android:exported="false"/>
+        <activity android:name="it.paleletribu.mywatch.QuadrantiOrologio" android:exported="false"/>
     </application>
 </manifest>

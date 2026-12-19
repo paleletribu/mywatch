@@ -1,79 +1,66 @@
 package it.paleletribu.mywatch
 
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
-import android.widget.Button
+import android.view.View
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.content.Intent
 
 // App di MyWatch per l'orologio. All'apertura NON tocca la libreria di Wear OS:
-// la usa solo quando si preme il pulsante, dentro un try/catch.
+// la usa solo quando si preme un pulsante, dentro un try/catch.
 class Principale : Activity() {
     private lateinit var stato: TextView
     private lateinit var cerchio: Cerchio
 
+    private fun sicuro(blocco: () -> Unit) {
+        try { blocco() } catch (e: Throwable) { stato.text = "Errore: ${e.javaClass.simpleName} ${e.message}" }
+    }
+
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
+        val c = this
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
+            gravity = Gravity.CENTER_HORIZONTAL
             setBackgroundColor(Color.BLACK)
-            setPadding(40, 40, 40, 40)
+            setPadding(Stile.dp(c, 22), Stile.dp(c, 40), Stile.dp(c, 22), Stile.dp(c, 56))
         }
-        stato = TextView(this).apply {
-            setTextColor(Color.LTGRAY); textSize = 12f; gravity = Gravity.CENTER
-            text = "MyWatch Mk 36 · avvio ok"
-        }
-        val tasto = Button(this).apply {
-            text = "Trova telefono"
-            setOnClickListener { invia() }
-        }
-        val prova = Button(this).apply {
-            text = "Telefoni visti"
-            setOnClickListener { vedi() }
-        }
-        cerchio = Cerchio(this).apply { visibility = android.view.View.GONE }
-        val aggiorna = Button(this).apply {
-            text = "Aggiorna app"
-            setOnClickListener {
-                try {
-                    Aggiornamento.avvia(this@Principale, { p ->
-                        cerchio.visibility = if (p == -2) android.view.View.GONE else android.view.View.VISIBLE
-                        if (p != -2) cerchio.valore = p
-                    }) { stato.text = it }
-                }
-                catch (e: Throwable) { stato.text = "Errore: ${e.javaClass.simpleName} ${e.message}" }
+        stato = Stile.nota(this, "Mk 37")
+        cerchio = Cerchio(this).apply { visibility = View.GONE }
+
+        col.addView(Stile.titolo(this, "MyWatch"))
+        col.addView(Stile.tasto(this, "Trova telefono", primario = true) {
+            sicuro { stato.text = "Cerco il telefono…"; Collegamento.invia(c) { stato.text = it } }
+        })
+        col.addView(Stile.tasto(this, "Trovato! Ferma") {
+            sicuro { Collegamento.manda(c, "/ferma", "") { stato.text = it } }
+        })
+        col.addView(Stile.tasto(this, "Sveglie") {
+            sicuro { startActivity(Intent(c, SveglieOrologio::class.java)) }
+        })
+        col.addView(Stile.tasto(this, "Quadranti") {
+            sicuro { startActivity(Intent(c, QuadrantiOrologio::class.java)) }
+        })
+        col.addView(Stile.tasto(this, "Telefoni visti") {
+            sicuro { Collegamento.vedi(c) { stato.text = it } }
+        })
+        col.addView(Stile.tasto(this, "Aggiorna app") {
+            sicuro {
+                Aggiornamento.avvia(c, { p ->
+                    cerchio.visibility = if (p == -2) View.GONE else View.VISIBLE
+                    if (p != -2) cerchio.valore = p
+                }) { stato.text = it }
             }
-        }
-        val ferma = Button(this).apply {
-            text = "Trovato! Ferma"
-            setOnClickListener { try { Collegamento.manda(this@Principale, "/ferma", "") { stato.text = it } }
-                catch (e: Throwable) { stato.text = "Errore: ${e.message}" } }
-        }
-        val sveglie = Button(this).apply {
-            text = "Sveglie"
-            setOnClickListener { try { startActivity(Intent(this@Principale, SveglieOrologio::class.java)) }
-                catch (e: Throwable) { stato.text = "Errore: ${e.message}" } }
-        }
-        col.addView(tasto); col.addView(ferma); col.addView(sveglie); col.addView(prova); col.addView(aggiorna); col.addView(stato)
+        })
+        col.addView(stato)
         setContentView(ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(col) })
         // Barra di avanzamento sul bordo dell'orologio, sopra a tutto
-        addContentView(cerchio, android.view.ViewGroup.LayoutParams(
-            android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT))
-    }
-
-    private fun invia() {
-        stato.text = "Cerco il telefono…"
-        try { Collegamento.invia(this) { stato.text = it } }
-        catch (e: Throwable) { stato.text = "Errore: ${e.javaClass.simpleName} ${e.message}" }
-    }
-
-    private fun vedi() {
-        try { Collegamento.vedi(this) { stato.text = it } }
-        catch (e: Throwable) { stato.text = "Errore: ${e.javaClass.simpleName} ${e.message}" }
+        addContentView(cerchio, ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
 }

@@ -1,0 +1,37 @@
+package it.paleletribu.mywatch
+
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Color
+import android.net.Uri
+import android.os.Bundle
+import android.view.Gravity
+import android.widget.LinearLayout
+import android.widget.ScrollView
+
+// Sezione quadranti: apre il negozio dell'orologio e spiega come cambiare quadrante.
+class QuadrantiOrologio : Activity() {
+    private lateinit var info: android.widget.TextView
+
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        val c = this
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(Stile.dp(c, 22), Stile.dp(c, 40), Stile.dp(c, 22), Stile.dp(c, 56))
+        }
+        info = Stile.nota(this, "Per cambiare quadrante: tieni premuto sul quadrante attuale e scorri.")
+        col.addView(Stile.titolo(this, "Quadranti"))
+        col.addView(info)
+        col.addView(Stile.tasto(this, "Cerca nuovi quadranti", primario = true) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW,
+                    Uri.parse("market://search?q=watch%20face&c=apps")).setPackage("com.android.vending"))
+            } catch (e: Throwable) { info.text = "Negozio non disponibile su questo orologio." }
+        })
+        col.addView(Stile.nota(this,
+            "I quadranti nuovi si installano dal negozio. Creare quadranti propri da MyWatch non è ancora possibile."))
+        setContentView(ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(col) })
+    }
+}
