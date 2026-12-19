@@ -7,25 +7,20 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.view.View
 
-// Cerchio di avanzamento: pieno in proporzione (0-100) o girevole se la durata non è nota (-1).
+// Barra di avanzamento lungo il bordo dello schermo rotondo: pieno in proporzione (0-100) o girevole se la durata non è nota (-1).
 class Cerchio(c: Context) : View(c) {
     var valore = -1
         set(v) { field = v; invalidate() }
     private val d = c.resources.displayMetrics.density
     private val pennello = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeWidth = 8 * d; strokeCap = Paint.Cap.ROUND
+        style = Paint.Style.STROKE; strokeWidth = 7 * d; strokeCap = Paint.Cap.ROUND
     }
     private val testo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE; textAlign = Paint.Align.CENTER; textSize = 20 * d
-    }
-
-    override fun onMeasure(w: Int, h: Int) {
-        val lato = (110 * d).toInt()
-        setMeasuredDimension(lato, lato)
+        color = Color.WHITE; textAlign = Paint.Align.CENTER; textSize = 22 * d
     }
 
     override fun onDraw(g: Canvas) {
-        val m = 8 * d
+        val m = 4 * d
         val r = RectF(m, m, width - m, height - m)
         pennello.color = Color.parseColor("#33FFFFFF")
         g.drawArc(r, 0f, 360f, false, pennello)

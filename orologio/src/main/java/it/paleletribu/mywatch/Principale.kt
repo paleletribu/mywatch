@@ -26,7 +26,7 @@ class Principale : Activity() {
         }
         stato = TextView(this).apply {
             setTextColor(Color.LTGRAY); textSize = 12f; gravity = Gravity.CENTER
-            text = "MyWatch Mk 35 · avvio ok"
+            text = "MyWatch Mk 36 · avvio ok"
         }
         val tasto = Button(this).apply {
             text = "Trova telefono"
@@ -59,8 +59,11 @@ class Principale : Activity() {
             setOnClickListener { try { startActivity(Intent(this@Principale, SveglieOrologio::class.java)) }
                 catch (e: Throwable) { stato.text = "Errore: ${e.message}" } }
         }
-        col.addView(tasto); col.addView(ferma); col.addView(sveglie); col.addView(prova); col.addView(aggiorna); col.addView(cerchio); col.addView(stato)
+        col.addView(tasto); col.addView(ferma); col.addView(sveglie); col.addView(prova); col.addView(aggiorna); col.addView(stato)
         setContentView(ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(col) })
+        // Barra di avanzamento sul bordo dell'orologio, sopra a tutto
+        addContentView(cerchio, android.view.ViewGroup.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT))
     }
 
     private fun invia() {
