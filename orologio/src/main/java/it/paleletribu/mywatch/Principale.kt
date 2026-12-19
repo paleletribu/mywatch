@@ -14,6 +14,7 @@ import android.content.Intent
 // la usa solo quando si preme il pulsante, dentro un try/catch.
 class Principale : Activity() {
     private lateinit var stato: TextView
+    private lateinit var cerchio: Cerchio
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -25,7 +26,7 @@ class Principale : Activity() {
         }
         stato = TextView(this).apply {
             setTextColor(Color.LTGRAY); textSize = 12f; gravity = Gravity.CENTER
-            text = "MyWatch Mk 34 · avvio ok"
+            text = "MyWatch Mk 35 · avvio ok"
         }
         val tasto = Button(this).apply {
             text = "Trova telefono"
@@ -35,10 +36,16 @@ class Principale : Activity() {
             text = "Telefoni visti"
             setOnClickListener { vedi() }
         }
+        cerchio = Cerchio(this).apply { visibility = android.view.View.GONE }
         val aggiorna = Button(this).apply {
             text = "Aggiorna app"
             setOnClickListener {
-                try { Aggiornamento.avvia(this@Principale) { stato.text = it } }
+                try {
+                    Aggiornamento.avvia(this@Principale, { p ->
+                        cerchio.visibility = if (p == -2) android.view.View.GONE else android.view.View.VISIBLE
+                        if (p != -2) cerchio.valore = p
+                    }) { stato.text = it }
+                }
                 catch (e: Throwable) { stato.text = "Errore: ${e.javaClass.simpleName} ${e.message}" }
             }
         }
@@ -52,7 +59,7 @@ class Principale : Activity() {
             setOnClickListener { try { startActivity(Intent(this@Principale, SveglieOrologio::class.java)) }
                 catch (e: Throwable) { stato.text = "Errore: ${e.message}" } }
         }
-        col.addView(tasto); col.addView(ferma); col.addView(sveglie); col.addView(prova); col.addView(aggiorna); col.addView(stato)
+        col.addView(tasto); col.addView(ferma); col.addView(sveglie); col.addView(prova); col.addView(aggiorna); col.addView(cerchio); col.addView(stato)
         setContentView(ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(col) })
     }
 
