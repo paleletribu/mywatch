@@ -51,7 +51,7 @@ class AggiornaServizio : Service() {
                     val su = Regex("mk-(\\d+)").find(loc)?.groupValues?.get(1)?.toLong()
                     val mia = packageManager.getPackageInfo(packageName, 0).longVersionCode
                     if (su != null && su <= mia) {
-                        fine("Già aggiornata: hai la Mk $mia, su GitHub c'è la Mk $su."); return@Thread
+                        fine(""); return@Thread
                     }
                     if (su != null) Aggiornamento.m("Trovata la Mk $su (hai la Mk $mia). Scarico…")
                 } catch (_: Throwable) { }

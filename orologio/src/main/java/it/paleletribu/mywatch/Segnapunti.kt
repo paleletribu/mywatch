@@ -108,12 +108,12 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             cv.drawTextOnPath(nome, alto, (Math.PI.toFloat() * rt - p.measureText(nome)) / 2f, 0f, p)
             val rb = w / 2 - w * 0.03f
             val basso = Path().apply { addArc(RectF(w / 2 - rb, h / 2 - rb, w / 2 + rb, h / 2 + rb), 180f, -180f) }
-            val mk = if (messaggio.isEmpty()) "CxAdGeM_Fp · Mk 61" else messaggio
+            val mk = messaggio
             p.textSize = w * (if (messaggio.isEmpty()) 0.04f else 0.048f)
             p.color = if (messaggio.isEmpty()) Color.parseColor("#CCFFFFFF") else Color.WHITE
             val utile = Math.PI.toFloat() * rb * 0.9f
             if (p.measureText(mk) > utile) p.textSize = p.textSize * utile / p.measureText(mk)
-            cv.drawTextOnPath(mk, basso, (Math.PI.toFloat() * rb - p.measureText(mk)) / 2f, 0f, p)
+            if (mk.isNotEmpty()) cv.drawTextOnPath(mk, basso, (Math.PI.toFloat() * rb - p.measureText(mk)) / 2f, 0f, p)
             // cerchietto centrale
             p.color = Color.parseColor("#10151C"); cv.drawCircle(w / 2, h / 2, centro(), p)
             p.style = Paint.Style.STROKE; p.strokeWidth = 5f; p.color = Stile.VERDE
