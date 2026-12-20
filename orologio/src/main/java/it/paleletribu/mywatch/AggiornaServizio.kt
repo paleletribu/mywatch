@@ -40,27 +40,51 @@ class AggiornaServizio : Service() {
         if (android.os.Build.VERSION.SDK_INT >= 29) startForeground(41, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         else startForeground(41, n)
         wl = getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mywatch:aggiorna").apply { acquire(10 * 60 * 1000L) }
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mywatch:aggiorna").apply { acquire(15 * 60 * 1000L) }
         Thread {
             try {
                 val file = File(cacheDir, "orologio.apk")
-                val c = URL(urlApk).openConnection() as HttpURLConnection
-                c.connectTimeout = 15000; c.readTimeout = 30000; c.instanceFollowRedirects = true
-                if (c.responseCode != 200) { fine("Errore di rete: " + c.responseCode); return@Thread }
-                val tot = c.contentLength
-                c.inputStream.use { ins -> file.outputStream().use { out ->
-                    val b = ByteArray(32768); var letti = 0L; var ultimo = 0L
-                    while (true) {
-                        val k = ins.read(b); if (k < 0) break
-                        out.write(b, 0, k); letti += k
-                        if (tot > 0) Aggiornamento.p((letti * 100 / tot).toInt())
-                        if (System.currentTimeMillis() - ultimo > 500) {
-                            ultimo = System.currentTimeMillis()
-                            gestore.notify(41, nota(if (tot > 0) (letti * 100 / tot).toInt() else -1))
-                            Aggiornamento.m("Scarico… " + (letti / 1024) + " KB")
+                file.delete()
+                var totale = -1L
+                var tentativo = 0
+                // Connessione lenta: tempi lunghi e, se si interrompe, riparte da dove era arrivato
+                while (true) {
+                    try {
+                        val c = URL(urlApk).openConnection() as HttpURLConnection
+                        c.connectTimeout = 40000; c.readTimeout = 120000; c.instanceFollowRedirects = true
+                        val gia = file.length()
+                        if (gia > 0) c.setRequestProperty("Range", "bytes=$gia-")
+                        val codice = c.responseCode
+                        if (codice != 200 && codice != 206) { fine("Errore di rete: $codice"); return@Thread }
+                        val scrivi = if (codice == 206) gia else 0L
+                        if (codice == 200 && gia > 0) file.delete()
+                        if (totale < 0) totale = scrivi + c.contentLengthLong
+                        var letti = scrivi
+                        c.inputStream.use { ins -> java.io.FileOutputStream(file, codice == 206).use { out ->
+                            val b = ByteArray(32768); var ultimo = 0L
+                            while (true) {
+                                val k = ins.read(b); if (k < 0) break
+                                out.write(b, 0, k); letti += k
+                                if (totale > 0) Aggiornamento.p((letti * 100 / totale).toInt())
+                                if (System.currentTimeMillis() - ultimo > 500) {
+                                    ultimo = System.currentTimeMillis()
+                                    gestore.notify(41, nota(if (totale > 0) (letti * 100 / totale).toInt() else -1))
+                                    Aggiornamento.m("Scarico… " + (letti / 1024) + " KB")
+                                }
+                            }
+                        } }
+                        if (totale > 0 && file.length() < totale) throw java.io.IOException("download incompleto")
+                        break
+                    } catch (e: java.io.IOException) {
+                        tentativo++
+                        if (tentativo >= 8) {
+                            fine("Rete troppo lenta o assente (" + e.javaClass.simpleName + "). Accendi il Wi-Fi dell'orologio e riprova.")
+                            return@Thread
                         }
+                        Aggiornamento.m("Rete lenta, riprovo ($tentativo/8)…")
+                        Thread.sleep(2000)
                     }
-                } }
+                }
                 Aggiornamento.p(100); Aggiornamento.m("Scaricato. Installo…")
                 installa(file)
             } catch (e: Throwable) { fine("Errore: " + e.javaClass.simpleName + " " + e.message) }
@@ -121,7 +145,7 @@ class AggiornaServizio : Service() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
             s.commit(pend.intentSender)
             // Il servizio resta in vita fino all'esito (al massimo 10 minuti)
-            Handler(Looper.getMainLooper()).postDelayed({ if (Aggiornamento.inCorso) fine("Tempo scaduto") }, 10 * 60 * 1000L)
+            Handler(Looper.getMainLooper()).postDelayed({ if (Aggiornamento.inCorso) fine("Tempo scaduto") }, 15 * 60 * 1000L)
         }
     }
 }

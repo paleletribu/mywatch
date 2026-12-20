@@ -116,7 +116,7 @@ class Principale : Activity() {
             setBackgroundColor(Color.BLACK)
             setPadding(Stile.dp(c, 22), Stile.dp(c, 40), Stile.dp(c, 22), Stile.dp(c, 56))
         }
-        stato = Stile.nota(this, "Mk 48")
+        stato = Stile.nota(this, "Mk 49")
         cerchio = Cerchio(this).apply { visibility = View.GONE }
         costruisci()
         scroll = ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(colonna); requestFocus() }
