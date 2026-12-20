@@ -10,7 +10,7 @@ let bozza = null;                    // sveglia che si sta scrivendo
 let daEliminare = 0;
 const GIORNI = ['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
 const manda = o => nativa.postMessage(JSON.stringify(o));
-const vuota = () => ({id:0, nome:'', ora:'07:00', giorni:[], attiva:true});
+const vuota = () => ({id:0, nome:'', ora:'07:00', tipo:'una', giorni:[], n:1, g:6, attiva:true});
 const due = n => String(n).padStart(2, '0');
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -101,31 +101,55 @@ function riquadroAggiornamento() {
     (progresso ? riquadroProgresso() : avviso ? `<p class="etichetta">${esc(avviso)}</p>` : '') + '</div>';
 }
 
-function quandoSuona(g) {
-  if (!g.length) return 'Una volta';
+const GIORNI_F = ['lunedì','martedì','mercoledì','giovedì','venerdì','sabato','domenica'];
+const ORD_M = {1:'primo',2:'secondo',3:'terzo',4:'quarto',5:'quinto','-1':'ultimo'};
+const ORD_F = {1:'prima',2:'seconda',3:'terza',4:'quarta',5:'quinta','-1':'ultima'};
+const tipoDi = s => s.mensile ? 'mese' : (s.giorni && s.giorni.length ? 'sett' : 'una');
+function quandoSuona(s) {
+  if (s.mensile) {
+    const f = s.mensile.giorno === 7;
+    return 'Ogni ' + (f ? ORD_F : ORD_M)[s.mensile.n] + ' ' + GIORNI_F[s.mensile.giorno - 1] + ' del mese';
+  }
+  const g = s.giorni || [];
+  if (!g.length) return 'Una volta sola';
   if (g.length === 7) return 'Tutti i giorni';
-  return [...g].sort().map(n => GIORNI[n - 1]).join(' ');
+  return [...g].sort().map(n => GIORNI[n - 1]).join(' · ');
 }
 
 function schermataSveglie(c) {
+  const mensileOk = installata !== null && installata >= 44;
   if (!sv) { c.innerHTML = '<div class="scheda">Per le sveglie serve la Mk 7: tocca <b>Aggiorna</b> in Oggi.</div>'; return; }
   bozza = bozza || vuota();
   const attenzione = !sv.esatte ? 'Consenti “Sveglie e promemoria” a WatchP nelle impostazioni del telefono.'
     : !sv.avvisi ? 'Le notifiche di WatchP sono spente: accendile, altrimenti la sveglia non compare.' : '';
   c.innerHTML = (attenzione ? `<div class="scheda">${attenzione}</div>` : '') +
-    sv.lista.map(s => `<div class="scheda">
-      <div class="riga"><span class="numero">${due(s.ora)}:${due(s.minuto)}</span>
-        <button data-attiva="${s.id}" class="${s.attiva ? '' : 'chiaro'}">${s.attiva ? 'Accesa' : 'Spenta'}</button></div>
-      <p><b>${esc(s.nome || 'Sveglia')}</b><br><span class="etichetta">${quandoSuona(s.giorni)}</span></p>
-      <button data-modifica="${s.id}" class="chiaro">Modifica</button>
-      <button data-elimina="${s.id}" class="chiaro">${daEliminare === s.id ? 'Tocca per confermare' : 'Elimina'}</button>
+    sv.lista.map(s => `<div class="scheda sveglia${s.attiva ? '' : ' spenta'}">
+      <div class="riga senza"><span class="ora">${due(s.ora)}:${due(s.minuto)}</span>
+        <button data-attiva="${s.id}" class="interr${s.attiva ? ' on' : ''}" aria-label="${s.attiva ? 'Spegni' : 'Accendi'}"><i></i></button></div>
+      <div class="nomesv">${esc(s.nome || 'Sveglia')}</div>
+      <div class="etichetta">${quandoSuona(s)}</div>
+      <div class="azioni"><button data-modifica="${s.id}" class="chiaro piccolo">Modifica</button>
+      <button data-elimina="${s.id}" class="chiaro piccolo">${daEliminare === s.id ? 'Tocca per confermare' : 'Elimina'}</button></div>
     </div>`).join('') +
     `<div class="scheda"><b>${bozza.id ? 'Modifica sveglia' : 'Nuova sveglia'}</b>
       <p><input id="nome" maxlength="60" placeholder="Nome (es. Lodi)" value="${esc(bozza.nome)}"></p>
       <p><input id="ora" type="time" value="${bozza.ora}"></p>
-      <p>${GIORNI.map((g, i) => `<button data-giorno="${i + 1}" class="piccolo ${bozza.giorni.includes(i + 1) ? '' : 'chiaro'}">${g}</button>`).join(' ')}</p>
-      <p class="etichetta">Senza giorni suona una volta sola.</p>
+      <div class="segmenti">${[['una','Una volta'],['sett','Ogni settimana'],['mese','Ogni mese']].map(([t, nome]) =>
+        `<button data-tipo="${t}" class="${bozza.tipo === t ? 'qui' : ''}">${nome}</button>`).join('')}</div>
+      ${bozza.tipo === 'sett' ? `<p>${GIORNI.map((g, i) => `<button data-giorno="${i + 1}" class="piccolo ${bozza.giorni.includes(i + 1) ? '' : 'chiaro'}">${g}</button>`).join(' ')}</p>
+        <p class="etichetta">Scegli almeno un giorno.</p>` : ''}
+      ${bozza.tipo === 'mese' ? (mensileOk ? `<div class="due-colonne">
+        <select id="mn">${[1,2,3,4,5,-1].map(n => `<option value="${n}"${bozza.n === n ? ' selected' : ''}>${n === -1 ? 'Ultimo/a' : n + '°'}</option>`).join('')}</select>
+        <select id="mg">${GIORNI_F.map((g, i) => `<option value="${i + 1}"${bozza.g === i + 1 ? ' selected' : ''}>${g}</option>`).join('')}</select></div>
+        <p class="etichetta">${quandoSuona({mensile:{n:bozza.n, giorno:bozza.g}})}</p>`
+        : '<p class="etichetta">Per ripetere ogni mese serve la Mk 44: tocca <b>Aggiorna</b> in Oggi.</p>') : ''}
+      ${bozza.tipo === 'una' ? '<p class="etichetta">Suona una volta sola.</p>' : ''}
       <button id="salva">Salva</button> ${bozza.id ? '<button id="annulla" class="chiaro">Annulla</button>' : ''}</div>
+    ${sv.prossimaSistema ? `<div class="scheda"><b>Sveglia già nel telefono</b>
+      <p class="etichetta">La prossima sveglia dell'app Orologio suona alle
+      <b>${due(sv.prossimaSistema.ora)}:${due(sv.prossimaSistema.minuto)}</b> (${GIORNI_F[sv.prossimaSistema.giorno - 1]}).
+      Android non fa leggere le altre: copiale una alla volta.</p>
+      <button id="copia" class="chiaro">Copia nel modulo</button></div>` : ''}
     <div class="scheda"><b>Suoneria “Trova telefono”</b><p>${esc(sv.suono)}</p>
       <p><button id="suoneria" class="chiaro">Scegli suoneria</button> <button id="file" class="chiaro">Scegli un file</button></p>
       <button id="prova">Prova</button> <button id="ferma" class="chiaro">Ferma</button></div>
@@ -139,6 +163,14 @@ function schermataSveglie(c) {
   const trova = id => sv.lista.find(s => s.id === Number(id));
   $('nome').oninput = e => bozza.nome = e.target.value;
   $('ora').oninput = e => bozza.ora = e.target.value;
+  su('[data-tipo]', e => { bozza.tipo = e.dataset.tipo; disegna(); });
+  if ($('mn')) { $('mn').onchange = e => { bozza.n = Number(e.target.value); disegna(); };
+                 $('mg').onchange = e => { bozza.g = Number(e.target.value); disegna(); }; }
+  su('#copia', () => {
+    const p = sv.prossimaSistema;
+    bozza = {...vuota(), ora:due(p.ora) + ':' + due(p.minuto), g:p.giorno};
+    disegna(); $('nome').scrollIntoView();
+  });
   su('[data-giorno]', e => {
     const n = Number(e.dataset.giorno);
     bozza.giorni = bozza.giorni.includes(n) ? bozza.giorni.filter(x => x !== n) : [...bozza.giorni, n];
@@ -147,7 +179,7 @@ function schermataSveglie(c) {
   su('[data-attiva]', e => { const s = trova(e.dataset.attiva); manda({...s, cmd:'salva', attiva:!s.attiva}); });
   su('[data-modifica]', e => {
     const s = trova(e.dataset.modifica);
-    bozza = {id:s.id, nome:s.nome, ora:due(s.ora) + ':' + due(s.minuto), giorni:[...s.giorni], attiva:true};
+    bozza = {id:s.id, nome:s.nome, ora:due(s.ora) + ':' + due(s.minuto), tipo:tipoDi(s), giorni:[...s.giorni], n:s.mensile ? s.mensile.n : 1, g:s.mensile ? s.mensile.giorno : 6, attiva:true};
     disegna(); $('nome').scrollIntoView();
   });
   su('[data-elimina]', e => {
@@ -158,7 +190,11 @@ function schermataSveglie(c) {
   su('#salva', () => {
     if (!bozza.ora) return;
     const [ora, minuto] = bozza.ora.split(':').map(Number);
-    const s = {cmd:'salva', id:bozza.id, nome:bozza.nome.trim(), ora, minuto, giorni:bozza.giorni, attiva:true};
+    if (bozza.tipo === 'sett' && !bozza.giorni.length) return;
+    if (bozza.tipo === 'mese' && !mensileOk) return;
+    const s = {cmd:'salva', id:bozza.id, nome:bozza.nome.trim(), ora, minuto, attiva:true,
+      giorni: bozza.tipo === 'sett' ? bozza.giorni : []};
+    if (bozza.tipo === 'mese') s.mensile = {n:bozza.n, giorno:bozza.g};
     bozza = null; manda(s);
   });
   su('#annulla', () => { bozza = null; disegna(); });

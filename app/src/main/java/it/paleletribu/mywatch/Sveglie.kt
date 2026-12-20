@@ -40,6 +40,11 @@ object Sveglie {
             .put("minuto", dati.getInt("minuto").coerceIn(0, 59))
             .put("giorni", dati.optJSONArray("giorni") ?: JSONArray())
             .put("attiva", dati.optBoolean("attiva", true))
+        // Ripetizione mensile: n = 1..5 (n-esimo) oppure -1 (ultimo); giorno 1=lunedì..7=domenica
+        dati.optJSONObject("mensile")?.let { m ->
+            val n = m.optInt("n", 1).let { if (it == 0) 1 else it.coerceIn(-1, 5) }
+            nuova.put("mensile", JSONObject().put("n", n).put("giorno", m.optInt("giorno", 1).coerceIn(1, 7)))
+        }
         scrivi(c, l.filter { it.getInt("id") != id } + nuova)
         annulla(c, id)
         annulla(c, id + RIMANDA)
@@ -58,7 +63,7 @@ object Sveglie {
     // La sveglia senza giorni suona una volta sola
     fun suonata(c: Context, id: Int) {
         val s = trova(c, id) ?: return
-        if (s.getJSONArray("giorni").length() == 0) {
+        if (s.getJSONArray("giorni").length() == 0 && !s.has("mensile")) {
             scrivi(c, lista(c).filter { it.getInt("id") != id } + s.put("attiva", false))
         } else programma(c, s)
     }
@@ -71,12 +76,22 @@ object Sveglie {
         val giorni = s.getJSONArray("giorni").let { a -> (0 until a.length()).map { a.getInt(it) } }
         val alle = LocalTime.of(s.getInt("ora"), s.getInt("minuto"))
         val adesso = ZonedDateTime.now()
-        val quando = (0L..7L).asSequence()
+        val mens = s.optJSONObject("mensile")
+        val quando = if (mens != null) {
+            val n = mens.getInt("n"); val g = mens.getInt("giorno")
+            (0L..400L).asSequence()
+                .map { ZonedDateTime.of(LocalDate.now().plusDays(it), alle, ZoneId.systemDefault()) }
+                .firstOrNull { it.isAfter(adesso) && it.dayOfWeek.value == g && giustoDelMese(it.toLocalDate(), n) }
+        } else (0L..7L).asSequence()
             .map { ZonedDateTime.of(LocalDate.now().plusDays(it), alle, ZoneId.systemDefault()) }
             .firstOrNull { it.isAfter(adesso) && (giorni.isEmpty() || it.dayOfWeek.value in giorni) }
-            ?: return
+        if (quando == null) return
         imposta(c, s.getInt("id"), s.getInt("id"), quando.toInstant().toEpochMilli())
     }
+
+    // n = 1..5: il primo, secondo... di quel giorno nel mese; -1: l'ultimo
+    private fun giustoDelMese(d: LocalDate, n: Int) =
+        if (n == -1) d.plusDays(7).month != d.month else (d.dayOfMonth - 1) / 7 + 1 == n
 
     private fun chiamata(c: Context, codice: Int, id: Int) = PendingIntent.getBroadcast(
         c, codice, Intent(c, Ricevitore::class.java).setAction(Ricevitore.SUONA).putExtra("id", id),

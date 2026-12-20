@@ -69,6 +69,21 @@ button.piccolo{padding:9px 13px;font-size:14px;border-radius:999px;margin:0 4px 
 input{width:100%;background:var(--sfondo);color:var(--testo);border:1px solid var(--bordo);
  border-radius:14px;padding:13px;font:18px system-ui}
 input:focus{outline:2px solid var(--accento);border-color:transparent}
+.sveglia{padding:16px 18px}.sveglia.spenta{opacity:.62}
+.riga.senza{border:0;padding:0}
+.ora{font-size:46px;font-weight:800;letter-spacing:-.04em}
+.nomesv{font-weight:700;font-size:17px;margin-top:2px}
+.azioni{margin-top:12px;display:flex;gap:8px}.azioni button.piccolo{margin:0}
+button.interr{width:58px;height:34px;padding:0;border-radius:999px;background:var(--carta2);border:1px solid var(--bordo);
+ box-shadow:none;position:relative;flex:none}
+button.interr i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--tenue);transition:all .18s}
+button.interr.on{background:var(--grad);border-color:transparent}
+button.interr.on i{left:27px;background:#fff}
+.segmenti{display:flex;background:var(--carta2);border:1px solid var(--bordo);border-radius:16px;padding:4px;gap:4px;margin:4px 0 14px}
+.segmenti button{flex:1;padding:10px 4px;font-size:14px;background:none;color:var(--tenue);box-shadow:none;border-radius:12px}
+.segmenti button.qui{background:var(--grad);color:var(--su-accento)}
+.due-colonne{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-bottom:8px}
+select{width:100%;background:var(--sfondo);color:var(--testo);border:1px solid var(--bordo);border-radius:14px;padding:13px;font:17px system-ui}
 nav{position:fixed;bottom:14px;left:14px;right:14px;max-width:532px;margin-inline:auto;display:flex;
  background:var(--nav);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
  border:1px solid var(--bordo);border-radius:22px;padding:6px;box-shadow:0 16px 40px var(--ombra)}
@@ -91,7 +106,7 @@ main{animation:entra .25s ease}
  <button id="tema" title="Tema chiaro / scuro / automatico" aria-label="Cambia tema">◐</button>
 </header>
 <main id="contenuto">Carico i dati…</main>
-<footer>CxAdGeM_Fp · Mk 43</footer>
+<footer>CxAdGeM_Fp · Mk 44</footer>
 <nav>
 <button data-s="oggi"><span>🏠</span>Oggi</button><button data-s="peso"><span>⚖️</span>Peso</button><button data-s="andamento"><span>📈</span>Andamento</button><button data-s="sveglie"><span>⏰</span>Sveglie</button>
 </nav>

@@ -131,42 +131,12 @@ class StrumentiActivity : ComponentActivity() {
         // --- Sveglie già nel telefono ---
         colonna.addView(titolo("Sveglie già nel telefono"))
         colonna.addView(testo(
-            "Android non consente a WatchP di leggere tutte le sveglie dell'app " +
-            "Orologio: si vede solo la prossima che suonerà. Le altre si ricopiano " +
-            "una volta sola qui sotto, poi le gestisce WatchP insieme alle sue."))
+            "Android lascia leggere solo la prossima sveglia dell'app Orologio. " +
+            "Per copiarla in WatchP, o crearne di nuove (anche «ogni primo sabato " +
+            "del mese»), usa la scheda Sveglie di WatchP."))
         statoSveglie = testo("")
         colonna.addView(statoSveglie)
-        val etichetta = campo("Etichetta (es. Lodi)")
-        val ora = campo("Ora (0-23)", InputType.TYPE_CLASS_NUMBER)
-        val minuto = campo("Minuto (0-59)", InputType.TYPE_CLASS_NUMBER)
-        colonna.addView(etichetta); colonna.addView(ora); colonna.addView(minuto)
-        val nomiGiorni = listOf("Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom")
-        // Due righe (4 + 3) con colonne di pari larghezza: su schermo stretto
-        // i sette giorni in fila si spezzavano ("Dom" andava a capo).
-        val righeGiorni = listOf(LinearLayout(this), LinearLayout(this))
-        righeGiorni.forEach { it.orientation = LinearLayout.HORIZONTAL; colonna.addView(it) }
-        nomiGiorni.forEachIndexed { i, nome ->
-            righeGiorni[if (i < 4) 0 else 1].addView(CheckBox(this).apply {
-                text = nome; setTextColor(Color.WHITE); maxLines = 1
-                setOnCheckedChangeListener { _, scelto ->
-                    if (scelto) giorniScelti += i + 1 else giorniScelti -= i + 1
-                }
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            })
-        }
-        colonna.addView(testo("Senza giorni selezionati suona una volta sola."))
-        colonna.addView(tasto("Importa questa sveglia in WatchP") {
-            val o = ora.text.toString().toIntOrNull()
-            val m = minuto.text.toString().toIntOrNull()
-            if (o == null || m == null || o !in 0..23 || m !in 0..59) {
-                statoSveglie.text = "Scrivi ora (0-23) e minuto (0-59) della sveglia da importare."
-            } else {
-                Sveglie.importa(this, etichetta.text.toString().trim(), o, m, giorniScelti.toList())
-                statoSveglie.text = "Importata: %02d:%02d %s. Ora è tra le sveglie di WatchP."
-                    .format(o, m, etichetta.text.toString().trim())
-                aggiornaStati()
-            }
-        })
+        colonna.addView(tasto("Vai alle Sveglie") { finish() })
 
         // --- Bilancia Xiaomi ---
         colonna.addView(titolo("Bilancia Xiaomi"))
