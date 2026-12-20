@@ -42,7 +42,7 @@ class Salute(private val contesto: Context) {
     private val corpo = listOf(magra, ossa, acqua, metabolismo, altezza)
 
     val richiesti = setOf(passi, battito, sonno, peso, grasso,
-        HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY) + corpo
+        HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY, TemperaturaPelle.PERMESSO) + corpo
 
     fun disponibile() =
         HealthConnectClient.getSdkStatus(contesto) == HealthConnectClient.SDK_AVAILABLE
@@ -80,6 +80,11 @@ class Salute(private val contesto: Context) {
             if (battito in dati) perGiorno(HeartRateRecord.BPM_AVG, "battito") { it }
             if (sonno in dati) perGiorno(SleepSessionRecord.SLEEP_DURATION_TOTAL, "sonnoMin") { it.toMinutes() }
 
+            if (TemperaturaPelle.PERMESSO in dati) {
+                val (tp, assoluta) = TemperaturaPelle.perGiorno(client)
+                for ((d, v) in tp) giorni.getOrPut(d) { JSONObject().put("data", d) }.put("tempPelle", Math.round(v * 100) / 100.0)
+                esito.put("tempAssoluta", assoluta)
+            }
             esito.put("stato", "ok")
             esito.put("mancanti", disponibile() && !dati.containsAll(listOf(passi, battito, sonno, peso, grasso) + corpo))
             esito.put("oggi", oggi.toString())

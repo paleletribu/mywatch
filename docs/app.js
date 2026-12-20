@@ -21,7 +21,8 @@ const scheda = (nome, valore, icona = '', classe = '', delta = '', det = '') =>
   `<div class="scheda"${det ? ` data-det="${det}" style="cursor:pointer"` : ''}>${icona ? `<div class="icona ${classe}">${icona}</div>` : ''}` +
   `<div class="etichetta">${nome}</div><div class="numero">${valore}</div>` +
   (delta ? `<div class="delta">${delta}</div>` : '') + '</div>';
-const dett = () => /^#d-(passi|battito|sonnoMin|peso)$/.test(location.hash) ? location.hash.slice(3) : '';
+const ultimaTemp = () => { const g = (dati.giorni || []).filter(x => x.tempPelle != null); return g.length ? g[g.length - 1].tempPelle : null; };
+const dett = () => /^#d-(passi|battito|sonnoMin|peso|tempPelle)$/.test(location.hash) ? location.hash.slice(3) : '';
 const ore = m => Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0');
 
 // Misure del corpo mostrate nella scheda Peso: [chiave, nome, unità]
@@ -294,7 +295,8 @@ const STORICI = {
   passi: ['👣 Passi', 'passi', '', '#2dd4bf', v => num(v)],
   battito: ['❤️ Battito medio', 'battito', 'bpm', '#fb7185', v => num(v)],
   sonnoMin: ['🌙 Sonno', 'sonnoMin', '', '#a78bfa', v => ore(Math.round(v))],
-  peso: ['⚖️ Peso', 'peso', 'kg', '#38bdf8', v => num(v, 1)]
+  peso: ['⚖️ Peso', 'peso', 'kg', '#38bdf8', v => num(v, 1)],
+  tempPelle: ['🌡️ Temperatura pelle', 'tempPelle', '°C', '#fbbf24', v => (dati.tempAssoluta ? '' : (v > 0 ? '+' : '')) + num(v, 2)]
 };
 function storico(c, k) {
   const [titolo, , unita, colore, fmt] = STORICI[k];
@@ -340,6 +342,7 @@ function disegna() {
       c.innerHTML = '<div class="griglia">' +
         scheda('Passi', oggi.passi != null ? num(oggi.passi) : '—', '👣', 'i-passi', '', 'passi') +
         scheda('Battito medio', oggi.battito != null ? oggi.battito + ' <small>bpm</small>' : '—', '❤️', 'i-cuore', '', 'battito') +
+        scheda(dati.tempAssoluta ? 'Temperatura pelle' : 'Temp. pelle (variazione)', ultimaTemp() != null ? (dati.tempAssoluta ? '' : (ultimaTemp() > 0 ? '+' : '')) + num(ultimaTemp(), 2) + ' <small>°C</small>' : '—', '🌡️', 'i-cuore', '', 'tempPelle') +
         scheda('Sonno', oggi.sonnoMin != null ? ore(oggi.sonnoMin) : '—', '🌙', 'i-sonno', '', 'sonnoMin') +
         scheda('Peso', ultimo ? num(ultimo.valore, 1) + ' <small>kg</small>' : '—', '⚖️', 'i-peso',
           ultimo && prima ? (ultimo.valore <= prima.valore ? '▼ ' : '▲ ') +
@@ -392,6 +395,7 @@ function disegna() {
         grafico('👣 Passi', serie('passi'), '#2dd4bf') +
         grafico('❤️ Battito medio (bpm)', serie('battito'), '#fb7185') +
         grafico('🌙 Sonno (minuti)', serie('sonnoMin'), '#a78bfa') +
+        grafico('🌡️ Temperatura pelle (°C)', serie('tempPelle'), '#fbbf24') +
         grafico('⚖️ Peso (kg)', dati.pesi.filter(p => p.data >= dal).map(p => p.valore), '#38bdf8');
       c.querySelectorAll('[data-ambito]').forEach(b => b.onclick = () => { ambito = +b.dataset.ambito; disegna(); });
     }
