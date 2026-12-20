@@ -8,6 +8,12 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.FrameLayout
+import android.app.Activity
+import android.os.Handler
+import android.os.Looper
+import android.text.Editable
+import android.text.TextWatcher
 
 // Aspetto comune dell'app dell'orologio: pulsanti arrotondati, verde acqua su nero.
 object Stile {
@@ -55,6 +61,39 @@ object Stile {
                 .apply { setMargins(dp(c, 6), dp(c, 6), dp(c, 6), dp(c, 6)) }
             setOnClickListener { azione() }
         }
+
+    // Fascia fissa in alto, sopra a tutto: compare quando cambia il testo e si spegne da sola.
+    // Va creata dopo setContentView.
+    fun banner(a: Activity): TextView {
+        val t = TextView(a).apply {
+            visibility = android.view.View.GONE
+            textSize = 12f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; maxLines = 4
+            setPadding(dp(a, 12), dp(a, 8), dp(a, 12), dp(a, 8))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(a, 18).toFloat()
+                setColor(Color.parseColor("#F01B2326"))
+                setStroke(dp(a, 1), VERDE)
+            }
+            elevation = dp(a, 8).toFloat()
+        }
+        val h = Handler(Looper.getMainLooper())
+        val nascondi = Runnable { t.visibility = android.view.View.GONE }
+        t.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, af: Int) { }
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) { }
+            override fun afterTextChanged(e: Editable?) {
+                if (e.isNullOrEmpty()) return
+                t.visibility = android.view.View.VISIBLE
+                h.removeCallbacks(nascondi); h.postDelayed(nascondi, 5000)
+            }
+        })
+        a.addContentView(t, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+            topMargin = dp(a, 22); leftMargin = dp(a, 34); rightMargin = dp(a, 34)
+        })
+        return t
+    }
 
     fun titolo(c: Context, testo: String) = TextView(c).apply {
         text = testo; setTextColor(VERDE); textSize = 18f

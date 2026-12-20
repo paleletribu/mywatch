@@ -35,11 +35,10 @@ class SveglieOrologio : Activity(), MessageClient.OnMessageReceivedListener {
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(Stile.dp(c, 22), Stile.dp(c, 40), Stile.dp(c, 22), Stile.dp(c, 56))
         }
-        stato = Stile.nota(this, "Cerco le sveglie…")
         lista.addView(Stile.titolo(this, "Sveglie"))
-        lista.addView(stato)
         scroll = ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(lista); requestFocus() }
         setContentView(scroll)
+        stato = Stile.banner(this)
     }
 
     override fun onResume() {

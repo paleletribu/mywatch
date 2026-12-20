@@ -44,12 +44,12 @@ class SaluteOrologio : Activity(), SensorEventListener {
             typeface = android.graphics.Typeface.DEFAULT_BOLD
         }
         passiTv = grande("👣 —"); bpmTv = grande("❤ —")
-        stato = Stile.nota(this, "Leggo i sensori…")
         col.addView(Stile.titolo(this, "Passi e battito"))
-        col.addView(passiTv); col.addView(bpmTv); col.addView(stato)
+        col.addView(passiTv); col.addView(bpmTv)
         col.addView(Stile.tasto(this, "Leggi e invia", primario = true) { avvia() })
         scroll = ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(col); requestFocus() }
         setContentView(scroll)
+        stato = Stile.banner(this)
     }
 
     private val permessi = arrayOf(Manifest.permission.ACTIVITY_RECOGNITION, Manifest.permission.BODY_SENSORS)

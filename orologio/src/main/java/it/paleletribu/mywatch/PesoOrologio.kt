@@ -38,12 +38,12 @@ class PesoOrologio : Activity(), MessageClient.OnMessageReceivedListener {
             typeface = android.graphics.Typeface.DEFAULT_BOLD
         }
         sotto = Stile.nota(this, "")
-        stato = Stile.nota(this, "Chiedo al telefono…")
         grafico = Grafico(this).apply { layoutParams = LinearLayout.LayoutParams(-1, Stile.dp(c, 110)) }
         col.addView(Stile.titolo(this, "Peso"))
-        col.addView(kg); col.addView(sotto); col.addView(grafico); col.addView(stato)
+        col.addView(kg); col.addView(sotto); col.addView(grafico)
         scroll = ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(col); requestFocus() }
         setContentView(scroll)
+        stato = Stile.banner(this)
     }
 
     override fun onResume() {
