@@ -61,8 +61,8 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
                     removeCallbacks(longa)
                     val dx = e.x - x0; val dy = e.y - y0
                     if (attivo && !lungo) {
-                        if (dx > 100 && dx > 1.8f * Math.abs(dy)) apriMenu()
-                        else if (dx < -100 && -dx > 1.8f * Math.abs(dy)) finish()
+                        if (dx < -100 && -dx > 1.8f * Math.abs(dy)) apriMenu()
+                        else if (dx > 100 && dx > 1.8f * Math.abs(dy)) finish()
                         else premuto(e.x, e.y, false)
                     }
                     attivo = false
@@ -174,7 +174,7 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
                 if (e.actionMasked == MotionEvent.ACTION_DOWN) { xd = e.x; yd = e.y }
                 if (e.actionMasked == MotionEvent.ACTION_UP) {
                     val dx = e.x - xd; val dy = e.y - yd
-                    if (dx < -100 && -dx > 1.8f * Math.abs(dy)) { visibility = View.GONE; return true }
+                    if (dx > 100 && dx > 1.8f * Math.abs(dy)) { visibility = View.GONE; return true }
                 }
                 return super.dispatchTouchEvent(e)
             }
