@@ -66,7 +66,7 @@ class Salute(private val contesto: Context) {
                     AggregateGroupByPeriodRequest(
                         metrics = setOf(metrica),
                         timeRangeFilter = TimeRangeFilter.between(
-                            oggi.minusDays(29).atStartOfDay(), oggi.plusDays(1).atStartOfDay()),
+                            oggi.minusDays(1094).atStartOfDay(), oggi.plusDays(1).atStartOfDay()),
                         timeRangeSlicer = Period.ofDays(1)
                     )
                 ).forEach { gruppo ->

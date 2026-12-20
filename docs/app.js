@@ -17,10 +17,11 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':
 const num = (v, d = 0) => v.toLocaleString('it-IT', {minimumFractionDigits:d, maximumFractionDigits:d});
 const giorno = s => s.slice(8) + '/' + s.slice(5, 7) + '/' + s.slice(2, 4);
 const schermata = () => ['peso','andamento','sveglie'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'oggi';
-const scheda = (nome, valore, icona = '', classe = '', delta = '') =>
-  `<div class="scheda">${icona ? `<div class="icona ${classe}">${icona}</div>` : ''}` +
+const scheda = (nome, valore, icona = '', classe = '', delta = '', det = '') =>
+  `<div class="scheda"${det ? ` data-det="${det}" style="cursor:pointer"` : ''}>${icona ? `<div class="icona ${classe}">${icona}</div>` : ''}` +
   `<div class="etichetta">${nome}</div><div class="numero">${valore}</div>` +
   (delta ? `<div class="delta">${delta}</div>` : '') + '</div>';
+const dett = () => /^#d-(passi|battito|sonnoMin|peso)$/.test(location.hash) ? location.hash.slice(3) : '';
 const ore = m => Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0');
 
 // Misure del corpo mostrate nella scheda Peso: [chiave, nome, unità]
@@ -111,15 +112,22 @@ function grafico(titolo, punti, colore = '#2dd4bf') {
   if (punti.length < 2) return `<div class="scheda"><div class="etichetta">${titolo}</div>Servono almeno due valori.</div>`;
   const min = Math.min(...punti), max = Math.max(...punti), giu = max - min || 1;
   const xy = punti.map((v, i) => [(i / (punti.length - 1) * 300), (112 - (v - min) / giu * 94)]);
-  const linea = xy.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  // curva morbida a onda (Catmull-Rom → Bezier)
+  const f = n => n.toFixed(1);
+  let curva = `M${f(xy[0][0])},${f(xy[0][1])}`;
+  const lim = y => Math.max(4, Math.min(126, y));
+  for (let i = 0; i < xy.length - 1; i++) {
+    const p0 = xy[Math.max(0, i - 1)], p1 = xy[i], p2 = xy[i + 1], p3 = xy[Math.min(xy.length - 1, i + 2)];
+    curva += ` C${f(p1[0] + (p2[0] - p0[0]) / 6)},${f(lim(p1[1] + (p2[1] - p0[1]) / 6))} ${f(p2[0] - (p3[0] - p1[0]) / 6)},${f(lim(p2[1] - (p3[1] - p1[1]) / 6))} ${f(p2[0])},${f(p2[1])}`;
+  }
   const id = 'g' + (++grafici), [lx, ly] = xy[xy.length - 1];
   return `<div class="scheda"><div class="etichetta">${titolo} · da ${num(min, max % 1 ? 1 : 0)} a ${num(max, max % 1 ? 1 : 0)}</div>
     <svg viewBox="0 0 300 130" preserveAspectRatio="none">
     <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0" stop-color="${colore}" stop-opacity=".4"/><stop offset="1" stop-color="${colore}" stop-opacity="0"/>
     </linearGradient></defs>
-    <path d="M${linea.replaceAll(' ', ' L')} L300,130 L0,130 Z" fill="url(#${id})"/>
-    <polyline points="${linea}" fill="none" stroke="${colore}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <path d="${curva} L300,130 L0,130 Z" fill="url(#${id})"/>
+    <path d="${curva}" fill="none" stroke="${colore}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
     <circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4" fill="${colore}"/></svg></div>`;
 }
 
@@ -281,9 +289,40 @@ function schermataSveglie(c) {
   for (const cmd of ['suoneria', 'file', 'prova', 'ferma', 'strumenti']) su('#' + cmd, () => manda({cmd}));
 }
 
+
+const STORICI = {
+  passi: ['👣 Passi', 'passi', '', '#2dd4bf', v => num(v)],
+  battito: ['❤️ Battito medio', 'battito', 'bpm', '#fb7185', v => num(v)],
+  sonnoMin: ['🌙 Sonno', 'sonnoMin', '', '#a78bfa', v => ore(Math.round(v))],
+  peso: ['⚖️ Peso', 'peso', 'kg', '#38bdf8', v => num(v, 1)]
+};
+function storico(c, k) {
+  const [titolo, , unita, colore, fmt] = STORICI[k];
+  const tutte = k === 'peso' ? dati.pesi.map(p => ({data: p.data, v: p.valore}))
+    : dati.giorni.filter(g => g[k] != null).map(g => ({data: g.data, v: g[k]}));
+  const dal = ambito ? new Date(new Date(dati.oggi).getTime() - (ambito - 1) * 864e5).toISOString().slice(0, 10) : '';
+  const l = tutte.filter(x => x.data >= dal);
+  const scelte = [[30, '30 giorni'], [365, '1 anno'], [0, 'Tutto']];
+  const media = l.length ? l.reduce((a, x) => a + x.v, 0) / l.length : 0;
+  c.innerHTML = '<p><button id="indietro" class="chiaro piccolo">← Indietro</button> ' +
+    scelte.map(([n, t]) => `<button class="piccolo ${ambito === n ? '' : 'chiaro'}" data-ambito="${n}">${t}</button>`).join(' ') + '</p>' +
+    (!tutte.length ? `<div class="scheda"><b>${titolo}: nessun dato.</b><p class="etichetta">Health Connect non ha dati di questo tipo. ` +
+      'L\'app dell\'orologio (Huawei Salute o Zepp) deve scrivere in Health Connect, oppure importa il file dei dati storici da Strumenti.</p>' +
+      '<button id="importa2">Apri Strumenti</button></div>'
+    : `<div class="scheda"><div class="etichetta">${titolo}</div><div class="numero">${l.length ? fmt(l[l.length - 1].v) : '—'}${unita ? ' <small>' + unita + '</small>' : ''}</div>` +
+      `<div class="etichetta">${l.length} valori nel periodo · media ${fmt(media)}${unita ? ' ' + unita : ''}</div></div>` +
+      grafico(titolo + (unita ? ' (' + unita + ')' : ''), l.map(x => x.v), colore) +
+      '<div class="scheda">' + l.slice(-200).reverse().map(x =>
+        `<div class="riga"><span>${giorno(x.data)}</span><b>${fmt(x.v)}${unita ? ' ' + unita : ''}</b></div>`).join('') +
+      (l.length > 200 ? `<p class="etichetta">Ultimi 200 di ${l.length} (il grafico li mostra tutti)</p>` : '') + '</div>');
+  $('indietro').onclick = () => history.back();
+  c.querySelectorAll('[data-ambito]').forEach(b => b.onclick = () => { ambito = +b.dataset.ambito; disegna(); });
+  const i2 = $('importa2'); if (i2) i2.onclick = () => manda({cmd: 'strumenti'});
+}
+
 function disegna() {
   const s = schermata();
-  $('titolo').textContent = {oggi:'Oggi', peso:'Peso', andamento:'Andamento', sveglie:'Sveglie'}[s];
+  $('titolo').textContent = dett() ? STORICI[dett()][0] : {oggi:'Oggi', peso:'Peso', andamento:'Andamento', sveglie:'Sveglie'}[s];
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('qui', b.dataset.s === s));
   const c = $('contenuto');
   if (!nativa) { c.innerHTML = '<div class="scheda">Apri questa pagina dall’app WatchP sul telefono.</div>'; return; }
@@ -296,14 +335,15 @@ function disegna() {
   else {
     const oggi = dati.giorni.find(g => g.data === dati.oggi) || {};
     const pesi = dati.pesi, ultimo = pesi[pesi.length - 1], prima = pesi[pesi.length - 2];
-    if (s === 'oggi') {
+    if (s === 'oggi' && dett()) { storico(c, dett()); }
+    else if (s === 'oggi') {
       c.innerHTML = '<div class="griglia">' +
-        scheda('Passi', oggi.passi != null ? num(oggi.passi) : '—', '👣', 'i-passi') +
-        scheda('Battito medio', oggi.battito != null ? oggi.battito + ' <small>bpm</small>' : '—', '❤️', 'i-cuore') +
-        scheda('Sonno', oggi.sonnoMin != null ? ore(oggi.sonnoMin) : '—', '🌙', 'i-sonno') +
+        scheda('Passi', oggi.passi != null ? num(oggi.passi) : '—', '👣', 'i-passi', '', 'passi') +
+        scheda('Battito medio', oggi.battito != null ? oggi.battito + ' <small>bpm</small>' : '—', '❤️', 'i-cuore', '', 'battito') +
+        scheda('Sonno', oggi.sonnoMin != null ? ore(oggi.sonnoMin) : '—', '🌙', 'i-sonno', '', 'sonnoMin') +
         scheda('Peso', ultimo ? num(ultimo.valore, 1) + ' <small>kg</small>' : '—', '⚖️', 'i-peso',
           ultimo && prima ? (ultimo.valore <= prima.valore ? '▼ ' : '▲ ') +
-            num(Math.abs(ultimo.valore - prima.valore), 1) + ' kg dall\'ultima' : '') + '</div>' +
+            num(Math.abs(ultimo.valore - prima.valore), 1) + ' kg dall\'ultima' : '', 'peso') + '</div>' +
         (sv && sv.orologio ? schedaOrologio(sv.orologio) : '') +
         (dati.mancanti !== false ? permessi : '');
     } else if (s === 'peso') {
@@ -351,11 +391,13 @@ function disegna() {
         `<p class="etichetta">${giorniAmbito.length} giorni con dati nel periodo</p>` +
         grafico('👣 Passi', serie('passi'), '#2dd4bf') +
         grafico('❤️ Battito medio (bpm)', serie('battito'), '#fb7185') +
-        grafico('🌙 Sonno (minuti)', serie('sonnoMin'), '#a78bfa');
+        grafico('🌙 Sonno (minuti)', serie('sonnoMin'), '#a78bfa') +
+        grafico('⚖️ Peso (kg)', dati.pesi.filter(p => p.data >= dal).map(p => p.valore), '#38bdf8');
       c.querySelectorAll('[data-ambito]').forEach(b => b.onclick = () => { ambito = +b.dataset.ambito; disegna(); });
     }
   }
-  if (s === 'oggi') {
+  if (s === 'oggi' && !dett()) {
+    c.querySelectorAll('[data-det]').forEach(e => e.onclick = () => { history.pushState(null, '', '#d-' + e.dataset.det); disegna(); window.scrollTo(0, 0); });
     c.insertAdjacentHTML('beforeend', '<p><button id="importa" class="chiaro">Importa dati storici (Zepp, Huawei…)</button></p>');
     c.insertAdjacentHTML('beforeend', riquadroAggiornamento());
     $('importa').onclick = () => manda({cmd:'strumenti'});

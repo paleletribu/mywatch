@@ -108,7 +108,7 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             cv.drawTextOnPath(nome, alto, (Math.PI.toFloat() * rt - p.measureText(nome)) / 2f, 0f, p)
             val rb = w / 2 - w * 0.03f
             val basso = Path().apply { addArc(RectF(w / 2 - rb, h / 2 - rb, w / 2 + rb, h / 2 + rb), 180f, -180f) }
-            val mk = if (messaggio.isEmpty()) "CxAdGeM_Fp · Mk 58" else messaggio
+            val mk = if (messaggio.isEmpty()) "CxAdGeM_Fp · Mk 59" else messaggio
             p.textSize = w * (if (messaggio.isEmpty()) 0.04f else 0.048f)
             p.color = if (messaggio.isEmpty()) Color.parseColor("#CCFFFFFF") else Color.WHITE
             val utile = Math.PI.toFloat() * rb * 0.9f
