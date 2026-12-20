@@ -76,6 +76,7 @@ object Stile {
             }
             elevation = dp(a, 8).toFloat()
         }
+        t.setOnClickListener { t.visibility = android.view.View.GONE }   // un tocco la chiude
         val h = Handler(Looper.getMainLooper())
         val nascondi = Runnable { t.visibility = android.view.View.GONE }
         t.addTextChangedListener(object : TextWatcher {

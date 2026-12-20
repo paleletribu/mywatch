@@ -40,6 +40,9 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
         private var x0 = 0f; private var y0 = 0f; private var t0 = 0L
         private var lungo = false; private var attivo = false
+        var messaggio = ""
+        private val spegni = Runnable { messaggio = ""; invalidate() }
+        fun mostra(t: String) { messaggio = t; invalidate(); removeCallbacks(spegni); if (t.isNotEmpty()) postDelayed(spegni, 4000) }
         private val longa = Runnable { lungo = true; premuto(x0, y0, true) }
 
         private fun centro() = minOf(width, height) * 0.19f
@@ -105,8 +108,11 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             cv.drawTextOnPath(nome, alto, (Math.PI.toFloat() * rt - p.measureText(nome)) / 2f, 0f, p)
             val rb = w / 2 - w * 0.03f
             val basso = Path().apply { addArc(RectF(w / 2 - rb, h / 2 - rb, w / 2 + rb, h / 2 + rb), 180f, -180f) }
-            p.textSize = w * 0.04f; p.color = Color.parseColor("#CCFFFFFF")
-            val mk = "CxAdGeM_Fp · Mk 56"
+            val mk = if (messaggio.isEmpty()) "CxAdGeM_Fp · Mk 57" else messaggio
+            p.textSize = w * (if (messaggio.isEmpty()) 0.04f else 0.048f)
+            p.color = if (messaggio.isEmpty()) Color.parseColor("#CCFFFFFF") else Color.WHITE
+            val utile = Math.PI.toFloat() * rb * 0.9f
+            if (p.measureText(mk) > utile) p.textSize = p.textSize * utile / p.measureText(mk)
             cv.drawTextOnPath(mk, basso, (Math.PI.toFloat() * rb - p.measureText(mk)) / 2f, 0f, p)
             // cerchietto centrale
             p.color = Color.parseColor("#10151C"); cv.drawCircle(w / 2, h / 2, centro(), p)
@@ -128,7 +134,7 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
         }
         val s = if (x < w / 2) (if (y < h / 2) 0 else 3) else (if (y < h / 2) 1 else 2)
         if (lungo) { ordine.remove(s); vista.invalidate(); return }
-        if (s in ordine) { stato.text = squadre[s] + " ha già il suo posto. Tieni premuto per toglierla"; return }
+        if (s in ordine) { stato.text = squadre[s] + " ha già un posto (tieni premuto per toglierla)"; return }
         ordine.add(s); vista.invalidate()
     }
 
@@ -175,9 +181,15 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
         }.apply { setBackgroundColor(Color.parseColor("#F2000000")); visibility = View.GONE; addView(col) }
         radice.addView(menu, FrameLayout.LayoutParams(-1, -1))
         setContentView(radice)
-        stato = Stile.banner(this)
+        stato = TextView(this).apply {
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(x: CharSequence?, a: Int, b: Int, c: Int) { }
+                override fun onTextChanged(x: CharSequence?, a: Int, b: Int, c: Int) { }
+                override fun afterTextChanged(e: android.text.Editable?) { vista.mostra(e?.toString() ?: "") }
+            })
+        }
         aggiornaMenu()
-        stato.text = "Tocca gli spicchi nell'ordine di arrivo. Centro: invia. Scorri a destra: punti per posto, a sinistra: esci"
+        stato.text = "Scorri a destra: punti per posto"
     }
 
     override fun onGenericMotionEvent(e: MotionEvent): Boolean =
