@@ -150,6 +150,21 @@ class MainActivity : ComponentActivity() {
     // Comandi di sveglie e suoneria
     private fun comando(testo: String) {
         val m = try { JSONObject(testo) } catch (_: Exception) { return }
+        // Giocatorio e segnapunti dell'orologio
+        when (m.optString("cmd")) {
+            "gioco" -> { Partite.impostaGioco(this, m.optString("titolo")); return }
+            "partiteOk" -> {
+                val a = m.optJSONArray("ts") ?: return
+                Partite.togli(this, (0 until a.length()).map { a.getLong(it) }.toSet()); return
+            }
+            "partite" -> {
+                try {
+                    risposta?.postMessage(JSONObject().put("tipo", "partite")
+                        .put("gioco", Partite.gioco(this)).put("lista", Partite.coda(this)).toString())
+                } catch (_: Throwable) { }
+                return
+            }
+        }
         when (m.optString("cmd")) {
             "sveglie" -> Sveglie.programmaTutte(this)
             "salva" -> {

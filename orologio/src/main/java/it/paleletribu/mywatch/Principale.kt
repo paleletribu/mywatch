@@ -68,6 +68,7 @@ class Principale : Activity() {
             Voce("📍", "Trova telefono", true) { trova() },
             Voce("⏰", "Sveglie") { sicuro { startActivity(Intent(c, SveglieOrologio::class.java)) } },
             Voce("❤", "Passi e battito") { sicuro { startActivity(Intent(c, SaluteOrologio::class.java)) } },
+            Voce("🏆", "Segnapunti") { sicuro { startActivity(Intent(c, Segnapunti::class.java)) } },
             Voce("⚖", "Peso") { sicuro { startActivity(Intent(c, PesoOrologio::class.java)) } },
             Voce("📱", "Telefoni visti") { sicuro { Collegamento.vedi(c) { stato.text = it } } },
             Voce("🧹", "Chiudi app in background") { sicuro { stato.text = "Chiudo…"; Pulizia.chiudi(c) { stato.text = it } } },
@@ -96,7 +97,7 @@ class Principale : Activity() {
             }
         }
         mostraTrova(cercando)
-        colonna.addView(Stile.nota(this, "Mk 50"))
+        colonna.addView(Stile.nota(this, "Mk 51"))
     }
 
     override fun onGenericMotionEvent(e: android.view.MotionEvent): Boolean =

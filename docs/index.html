@@ -40,9 +40,11 @@ header{display:flex;align-items:center;gap:12px;margin:2px 0 18px}
 h1{font-size:24px;margin:0;letter-spacing:-.02em}
 .sotto{color:var(--tenue);font-size:13px}
 #tema{margin-left:auto}
+#gioc:not([hidden]){margin-left:auto;display:flex;align-items:center;justify-content:center;text-decoration:none}
+#gioc:not([hidden])+#strum{margin-left:0}
 #strum:not([hidden]){margin-left:auto}
 #strum:not([hidden])+#tema{margin-left:0}
-#tema,#strum{flex:none;width:44px;height:44px;padding:0;border-radius:14px;font-size:20px;
+#tema,#strum,#gioc{flex:none;width:44px;height:44px;padding:0;border-radius:14px;font-size:20px;
  background:var(--carta2);color:var(--testo);border:1px solid var(--bordo);box-shadow:none}
 .griglia{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .scheda{background:linear-gradient(180deg,var(--carta2),var(--carta));border:1px solid var(--bordo);
@@ -102,11 +104,12 @@ main{animation:entra .25s ease}
 <header>
  <div class="logo">⌚</div>
  <div><h1 id="titolo">Oggi</h1><div class="sotto">WatchP</div></div>
+ <a id="gioc" href="giocatorio.html" title="Giochi oratorio" aria-label="Giochi oratorio" hidden>🏆</a>
  <button id="strum" title="Strumenti" aria-label="Strumenti" hidden>🧰</button>
  <button id="tema" title="Tema chiaro / scuro / automatico" aria-label="Cambia tema">◐</button>
 </header>
 <main id="contenuto">Carico i dati…</main>
-<footer>CxAdGeM_Fp · Mk 50</footer>
+<footer>CxAdGeM_Fp · Mk 51</footer>
 <nav>
 <button data-s="oggi"><span>🏠</span>Oggi</button><button data-s="peso"><span>⚖️</span>Peso</button><button data-s="andamento"><span>📈</span>Andamento</button><button data-s="sveglie"><span>⏰</span>Sveglie</button>
 </nav>

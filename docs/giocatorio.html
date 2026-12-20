@@ -1,0 +1,866 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Giochi Oratorio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  :root{
+    --bg:#F5F1E6;
+    --ink:#2B2B2B;
+    --panel:#FFFFFF;
+    --accent:#C98A2C;
+    --accent-dark:#8A5D1A;
+    --line:#E4DCC8;
+    --shadow:0 2px 8px rgba(43,43,43,.10);
+    --cat-Movimento:#A8562E;
+    --cat-Palla:#2E6F8E;
+    --cat-Gruppo:#C98A2C;
+    --cat-Staffette:#B23A3A;
+    --cat-Calmi:#6B5B3E;
+    --cat-Acqua:#3E7C6B;
+    --cat-Notturni:#2B2B52;
+    --team-Gialla:#D9A62B;
+    --team-Blu:#2E6F8E;
+    --team-Rossa:#B23A3A;
+    --team-Verde:#3E7C6B;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  body{padding-bottom:90px;}
+  header{
+    position:sticky; top:env(safe-area-inset-top, 0px); z-index:20;
+    background:linear-gradient(135deg,#E8A33D,#C98A2C 55%,#A8562E);
+    color:#fff; padding-block:18px 14px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px));
+    box-shadow:var(--shadow);
+  }
+  header h1{margin:0; font-size:1.5rem; font-weight:800; letter-spacing:.3px; display:flex; align-items:center; gap:8px;}
+  header p{margin:4px 0 0; font-size:.8rem; opacity:.9;}
+  .toolbar{padding-block:10px 4px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); position:sticky; top:calc(64px + env(safe-area-inset-top, 0px)); z-index:19; background:var(--bg);}
+  .search{
+    width:100%; padding:11px 14px; border-radius:14px; border:1px solid var(--line);
+    font-size:1rem; background:var(--panel); box-shadow:var(--shadow);
+  }
+  .chips{display:flex; gap:8px; overflow-x:auto; padding:10px 2px 6px; scrollbar-width:none;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chip{
+    flex:0 0 auto; padding:8px 14px; border-radius:999px; font-size:.82rem; font-weight:700;
+    border:2px solid transparent; background:#fff; color:var(--ink); cursor:pointer; white-space:nowrap;
+    box-shadow:var(--shadow);
+  }
+  .chip.active{color:#fff;}
+  .count{padding:6px 14px 2px; font-size:.78rem; color:#7a7566; font-weight:600;}
+  main{padding-block:6px 10px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px));}
+  .card{
+    background:var(--panel); border-radius:16px; margin-bottom:10px; box-shadow:var(--shadow);
+    border-left:6px solid var(--accent); overflow:hidden;
+  }
+  .card-head{padding:13px 14px; cursor:pointer; display:flex; justify-content:space-between; gap:10px; align-items:flex-start;}
+  .card-title{font-weight:700; font-size:1.02rem; line-height:1.3;}
+  .card-meta{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
+  .tag{font-size:.7rem; font-weight:700; padding:3px 9px; border-radius:999px; background:#F1ECDD; color:#5c5644;}
+  .tag.cat{color:#fff;}
+  .chevron{font-size:1.2rem; color:#b9ae8f; transition:transform .2s; flex:0 0 auto; margin-top:2px;}
+  .card.open .chevron{transform:rotate(180deg);}
+  .card-body{max-height:0; overflow:hidden; transition:max-height .25s ease; padding:0 14px;}
+  .card.open .card-body{max-height:600px; padding:0 14px 14px;}
+  .rules{font-size:.92rem; line-height:1.5; color:#3a362c; margin-top:2px;}
+  .card-image-wrap{margin-top:10px;}
+  .card-image{width:100%; max-height:220px; object-fit:cover; border-radius:12px; display:block; background:#eee;}
+  .image-controls{display:flex; gap:8px; margin-top:8px;}
+  .image-btn{flex:1; padding:8px; border-radius:10px; border:none; background:#EFEAD9; color:#5c5644; font-weight:700; font-size:.78rem; cursor:pointer;}
+  .image-btn.danger{background:#F6DEDA; color:#9b3a2c;}
+  .image-empty-btn{width:100%; padding:12px; border-radius:12px; border:2px dashed var(--line); background:#FAF7EE; color:#9b9375; font-weight:700; font-size:.82rem; margin-top:10px; cursor:pointer;}
+  .app-footer{text-align:center; font-size:.72rem; color:#9b9375; padding:14px 12px 6px; letter-spacing:.4px;}
+  .info-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; font-size:.82rem;}
+  .info-grid div{background:#FAF7EE; border-radius:10px; padding:7px 9px;}
+  .info-grid b{display:block; font-size:.68rem; text-transform:uppercase; letter-spacing:.4px; color:#9b9375; margin-bottom:2px;}
+  .played-row{display:flex; align-items:center; gap:8px; margin-top:10px; font-size:.85rem;}
+  .empty{text-align:center; padding:40px 20px; color:#9b9375;}
+  .fab-bar{
+    position:fixed; bottom:0; left:0; right:0; z-index:30;
+    background:rgba(255,255,255,.97); backdrop-filter:blur(6px);
+    border-top:1px solid var(--line); padding-block:10px calc(10px + env(safe-area-inset-bottom, 0px)); padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px));
+    display:flex; gap:10px;
+  }
+  .btn{
+    flex:1; border:none; border-radius:14px; padding:13px 10px; font-size:.92rem; font-weight:800;
+    display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;
+  }
+  .btn-random{background:linear-gradient(135deg,#E8A33D,#A8562E); color:#fff; flex:1.3;}
+  .btn-secondary{background:#EFEAD9; color:#5c5644; font-size:.82rem; padding:13px 6px;}
+  .fab-bar .btn{white-space:nowrap;}
+
+  /* --- Punteggi --- */
+  .score-mini{margin-top:12px; border-top:1px dashed var(--line); padding-top:10px;}
+  .score-mini-label{font-size:.72rem; text-transform:uppercase; letter-spacing:.4px; color:#9b9375; font-weight:700; margin-bottom:6px;}
+  .score-mini-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .score-mini-team{display:flex; align-items:center; gap:6px; background:#FAF7EE; border-radius:10px; padding:6px 8px;}
+  .score-dot{width:10px; height:10px; border-radius:50%; flex:0 0 auto;}
+  .score-mini-team span{font-size:.78rem; font-weight:700; flex:1;}
+  .score-mini-team button{width:24px; height:24px; border:none; border-radius:6px; background:#EFEAD9; font-weight:800; font-size:.9rem; cursor:pointer;}
+  .score-mini-team input{width:32px; text-align:center; border:none; background:transparent; font-weight:800; font-size:.85rem;}
+  .score-save-btn{width:100%; margin-top:8px; padding:9px; border:none; border-radius:10px; background:var(--accent); color:#fff; font-weight:800; font-size:.82rem; cursor:pointer;}
+
+  .score-screen{display:none; padding-block:10px 100px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px));}
+  .score-screen.show{display:block;}
+  #list.hide, .toolbar.hide{display:none;}
+  .score-back{display:flex; align-items:center; gap:8px; padding:6px 2px 14px; font-weight:700; color:var(--accent-dark); cursor:pointer;}
+  .score-cards{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .score-card{border-radius:16px; padding:14px; color:#fff; box-shadow:var(--shadow); position:relative;}
+  .score-card .team-name{font-weight:800; font-size:.95rem; display:flex; align-items:center; gap:6px;}
+  .score-card .team-total{font-size:2.2rem; font-weight:800; margin-top:6px;}
+  .score-card .crown{position:absolute; top:10px; right:12px; font-size:1.1rem;}
+  .score-log-title{margin:20px 0 8px; font-weight:800; font-size:.95rem; color:#5c5644;}
+  .score-log-empty{color:#9b9375; font-size:.85rem; padding:10px 4px;}
+  .score-log-item{background:var(--panel); border-radius:12px; padding:10px 12px; margin-bottom:8px; box-shadow:var(--shadow); display:flex; justify-content:space-between; align-items:center; gap:8px;}
+  .score-log-item .glabel{font-weight:700; font-size:.85rem;}
+  .score-log-item .gpoints{display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;}
+  .score-log-item .gpoints span{font-size:.7rem; font-weight:700; padding:2px 7px; border-radius:999px; color:#fff;}
+  .score-log-item .gdel{border:none; background:none; color:#c0392b; font-size:1.1rem; cursor:pointer; padding:4px 6px;}
+  .reset-btn{width:100%; padding:13px; border:none; border-radius:14px; background:#fff; color:#B23A3A; font-weight:800; border:2px solid #B23A3A; margin-top:22px;}
+  #toast{
+    position:fixed; left:50%; bottom:100px; transform:translateX(-50%) translateY(20px);
+    background:#2B2B2B; color:#fff; padding:10px 18px; border-radius:12px; font-size:.85rem;
+    opacity:0; transition:all .25s; pointer-events:none; z-index:40; max-width:88vw; text-align:center;
+  }
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .modal-bg{position:fixed; inset:0; background:rgba(20,18,10,.55); z-index:50; display:none; align-items:flex-end;}
+  .modal-bg.show{display:flex;}
+  .modal{background:#fff; width:100%; border-radius:20px 20px 0 0; padding:20px 18px calc(20px + env(safe-area-inset-bottom)); max-height:80vh; overflow-y:auto;}
+  .modal h2{margin:0 0 6px; font-size:1.15rem;}
+  .modal p{font-size:.85rem; color:#7a7566; line-height:1.5;}
+  .modal input[type=file]{margin:14px 0; width:100%;}
+  .modal-close{display:block; width:100%; padding:12px; border-radius:12px; border:none; background:#EFEAD9; font-weight:700; margin-top:10px;}
+  .steps{font-size:.82rem; color:#4a4636; line-height:1.6; background:#FAF7EE; border-radius:12px; padding:12px 14px; margin-top:10px;}
+  .steps b{color:#8A5D1A;}
+  mark{background:#FCE8B8; border-radius:3px;}
+
+  /* --- Filtri avanzati --- */
+  .filter-toggle{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:9px 13px; margin-top:8px; border-radius:12px; background:#fff; box-shadow:var(--shadow);
+    font-size:.85rem; font-weight:700; color:var(--accent-dark); cursor:pointer;
+  }
+  .filter-toggle .arrow{transition:transform .2s;}
+  .filter-toggle.open .arrow{transform:rotate(180deg);}
+  .filter-panel{max-height:0; overflow:hidden; transition:max-height .25s ease;}
+  .filter-panel.open{max-height:900px;}
+  .filter-panel-inner{background:#fff; border-radius:14px; margin-top:8px; padding:14px; box-shadow:var(--shadow);}
+  .filter-group{margin-bottom:16px;}
+  .filter-group:last-child{margin-bottom:4px;}
+  .filter-group-label{font-size:.75rem; text-transform:uppercase; letter-spacing:.4px; font-weight:800; color:#9b9375; margin-bottom:8px;}
+  .filter-range-row{display:flex; align-items:center; gap:10px;}
+  .filter-range-row input[type=range]{flex:1; accent-color:var(--accent);}
+  .filter-range-val{font-size:.85rem; font-weight:800; color:var(--accent-dark); min-width:74px; text-align:right;}
+  .filter-chip-row{display:flex; flex-wrap:wrap; gap:7px;}
+  .filter-chip{
+    padding:7px 12px; border-radius:999px; font-size:.78rem; font-weight:700;
+    border:2px solid var(--line); background:#fff; color:#5c5644; cursor:pointer;
+  }
+  .filter-chip.active{background:var(--accent); border-color:var(--accent); color:#fff;}
+  .filter-reset{width:100%; padding:10px; border-radius:10px; border:none; background:#EFEAD9; color:#5c5644; font-weight:700; font-size:.82rem; margin-top:4px;}
+  body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top, 0px); z-index:25; background:#E8A33D;}
+  .reset-btn.confirming{background:#B23A3A; color:#fff;}
+  button:focus-visible, input:focus-visible, .chip:focus-visible{outline:3px solid var(--accent-dark); outline-offset:2px;}
+</style>
+<header>
+  <h1>Giochi Oratorio</h1>
+  <p id="subtitle">152 giochi</p>
+</header>
+
+<div class="toolbar">
+  <input class="search" id="search" type="search" placeholder="Cerca un gioco, un materiale, una parola...">
+  <div class="chips" id="chips"></div>
+  <div class="filter-toggle" id="filterToggle"><span>🔎 Filtri: persone, tempo, età, luogo</span><span class="arrow">▾</span></div>
+  <div class="filter-panel" id="filterPanel">
+    <div class="filter-panel-inner">
+      <div class="filter-group">
+        <div class="filter-group-label">Quante persone avete?</div>
+        <div class="filter-range-row">
+          <input type="range" id="peopleRange" min="0" max="40" step="1" value="0">
+          <div class="filter-range-val" id="peopleVal">Qualsiasi</div>
+        </div>
+      </div>
+      <div class="filter-group">
+        <div class="filter-group-label">Tempo massimo disponibile</div>
+        <div class="filter-range-row">
+          <input type="range" id="timeRange" min="0" max="60" step="5" value="0">
+          <div class="filter-range-val" id="timeVal">Qualsiasi</div>
+        </div>
+      </div>
+      <div class="filter-group">
+        <div class="filter-group-label">Età</div>
+        <div class="filter-chip-row" id="etaChips"></div>
+      </div>
+      <div class="filter-group">
+        <div class="filter-group-label">Luogo</div>
+        <div class="filter-chip-row" id="luogoChips"></div>
+      </div>
+      <button class="filter-reset" id="filterReset">Azzera questi filtri</button>
+    </div>
+  </div>
+  <div class="count" id="count"></div>
+</div>
+
+<main id="list"></main>
+
+<div class="score-screen" id="scoreScreen">
+  <div class="score-back" id="scoreBack">← Torna ai giochi</div>
+  <div class="score-cards" id="scoreCards"></div>
+  <div class="score-log-title">Punti per gioco</div>
+  <div id="scoreLog"></div>
+  <button class="reset-btn" id="resetScoresBtn">Azzera tutti i punteggi</button>
+</div>
+
+<div class="app-footer">CxAdGeM_Fp · Mk 6</div>
+
+<div id="toast"></div>
+
+<div class="fab-bar">
+  <button class="btn btn-random" id="randomBtn">🎲 Gioco a caso</button>
+  <button class="btn btn-secondary" id="scoreBtn">🏆 Punti</button>
+  <button class="btn btn-secondary" id="updateBtn">⟳ Dati</button>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2>Aggiorna i dati</h2>
+    <p>Quando modifichi il foglio Google, esportalo come CSV (<b>File → Scarica → Valori separati da virgola</b>) e caricalo qui. Il file viene letto e salvato solo su questo telefono.</p>
+    <input type="file" id="fileInput" accept=".csv,text/csv,image/*" multiple>
+    <div class="steps">
+      Le colonne devono essere nell'ordine:<br>
+      <b>Titolo, Categoria, Sezione libro, Regole, N. giocatori, Tempo stimato, Eta consigliata, Luogo, Materiale</b><br><br>
+      Se hai copiato l'intestazione dal foglio che ti ho preparato va già bene così.<br><br>
+      <b>Foto insieme al foglio:</b> nella stessa selezione puoi scegliere il CSV e le immagini. Ogni foto viene abbinata al gioco con lo <b>stesso titolo del nome del file</b> (es. "Il pistolero.jpg"). Facoltativa anche una colonna <b>Immagine</b> con un link a una foto online, usata solo se non c'è una foto salvata sul telefono.
+    </div>
+    <h2 style="margin-top:22px;">Solo immagini</h2>
+    <p>Per aggiungere altre foto senza ricaricare il foglio. Puoi anche cambiarle una per una dentro ogni gioco.</p>
+    <input type="file" id="imagesInput" accept="image/*" multiple>
+    <div id="imageMatchResult" class="steps" style="display:none;"></div>
+    <button class="modal-close" id="closeModal">Chiudi</button>
+  </div>
+</div>
+
+<script>
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+};
+const DEFAULT_GAMES = [{"Titolo":"Viva l'Italia","Regole":"Un volontario esce dalla stanza. Dentro, l'animatore tiene una penna e indica di volta in volta chi deve rispondere alle domande del volontario, così le risposte sembrano senza senso. Quando la penna viene tenuta verticale, tutti si alzano gridando \"Viva l'Italia!\".","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"penna","Sezione libro":"In cerchio","Categoria":"Movimento"},{"Titolo":"Il pistolero","Regole":"Il pistolero al centro gira e improvvisamente \"spara\" (PAM) a un giocatore, che si abbassa mentre i due vicini si sparano a vicenda: il più lento è eliminato. Si arriva a un duello finale schiena contro schiena con dieci passi e \"PAM\".","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"In cerchio","Categoria":"Calmi"},{"Titolo":"Dritto e bassotto","Regole":"Si passa un bastoncino dicendo \"lo prendo dritto/bassotto e lo do dritto/bassotto\" in combinazioni variabili. Bisogna capire il trucco osservando i gesti, non le parole.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"bastoncino/i","Sezione libro":"In cerchio","Categoria":"Calmi"},{"Titolo":"Una rana, nello stagno...","Regole":"Si ripete in coro e a turno una filastrocca crescente (\"una rana... nello stagno... splash\") aumentando il numero ad ogni giro. Chi sbaglia è eliminato.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"In cerchio","Categoria":"Calmi"},{"Titolo":"Drin, pronto, chi è?","Regole":"A turno ci si alza dicendo \"driin\", \"pronto\", \"chi è\" e infine il nome di un altro giocatore, che riparte la catena. Chi è lento o sbaglia è eliminato (varianti con fischietto per invertire il senso).","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"fischietto","Sezione libro":"In cerchio","Categoria":"Movimento"},{"Titolo":"Rippel Tippel","Regole":"Formula veloce a catena (\"rippel-tippel [nome] senza/con tippel chiama...\"). Chi sbaglia riceve un segno sul viso (tappo di sughero annerito). Gioco a effetto sorpresa, va tenuto breve.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"tappo di sughero","Sezione libro":"In cerchio","Categoria":"Calmi"},{"Titolo":"I limoni","Regole":"Ognuno ha un numero. Si passa la parola dicendo il proprio numero + \"mezzo limone\" + il numero di un altro, che deve continuare velocemente.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"In cerchio","Categoria":"Calmi"},{"Titolo":"Magia nera","Regole":"Il \"mago\" esce dalla stanza; il gruppo sceglie un oggetto. Il secondo animatore lo indica al mago citando prima un oggetto nero (codice segreto). Gli altri devono scoprire il trucco.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"In cerchio","Categoria":"Calmi"},{"Titolo":"Macedonia","Regole":"Ognuno ha un cartellino-frutto al collo. Chi è al centro chiama uno o più frutti (o \"macedonia\" = tutti) che devono cambiare posto; chi resta in piedi continua il gioco.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"sedie","Sezione libro":"In cerchio","Categoria":"Calmi"},{"Titolo":"Mano sulla sedia libera","Regole":"Chi ha la sedia vuota accanto la batte e chiama un compagno, che si alza per occuparla. Chi è al centro cerca di rubare il posto libero prima che venga chiamato qualcuno.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"sedie","Sezione libro":"In cerchio","Categoria":"Movimento"},{"Titolo":"L'assassino e l'ispettore","Regole":"Carte segrete: l'assassino uccide strizzando l'occhio, l'ispettore deve scoprirlo. Chi viene ucciso dice \"morto\" e gira la carta.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"carte","Sezione libro":"In cerchio","Categoria":"Calmi"},{"Titolo":"Mani, mani","Regole":"Mani incrociate sul tavolo, si batte a turno seguendo la direzione. Doppio colpo inverte il giro, pugno salta una mano. Chi sbaglia toglie la mano.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"In cerchio","Categoria":"Calmi"},{"Titolo":"Capo facci cambiare","Regole":"Un \"capo\" nascosto tra il gruppo detta i gesti che tutti imitano cantando la formula. Chi era fuori deve individuare il capo osservando chi guida i movimenti.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"In cerchio","Categoria":"Calmi"},{"Titolo":"Attenzione, concentrazione","Regole":"Gioco ritmico classico coi 4 tempi di gesti; ognuno prende un nome di cartone animato e si passa la \"chiamata\" a ritmo, eliminando chi sbaglia o è fuori tempo.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"In cerchio","Categoria":"Calmi"},{"Titolo":"Gioco dei proverbi","Regole":"Un giocatore esce; i rimasti si dividono le parole di un proverbio e le urlano insieme al rientro. Bisogna indovinare il proverbio urlato.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"In cerchio","Categoria":"Calmi"},{"Titolo":"Mezzomorto","Regole":"Si aggiungono lettere una alla volta per formare parole di senso compiuto; si può \"dubitare\" se non ci si crede. Chi sbaglia (o bluffa scoperto) diventa \"mezzo morto\".","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"In cerchio","Categoria":"Calmi"},{"Titolo":"Indovina chi? (foglietto in testa)","Regole":"Ognuno ha un post-it in fronte con un nome/parola che non conosce. Fa domande a cui si risponde solo sì/no per scoprire chi è, in velocità.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"post-it","Sezione libro":"In cerchio","Categoria":"Calmi"},{"Titolo":"Il signore dell'anello","Regole":"Un anello scorre su una corda tra le mani dei giocatori in cerchio. Chi è al centro deve scoprire chi lo nasconde in un dato momento.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"corda/fune, anelli","Sezione libro":"In cerchio","Categoria":"Movimento"},{"Titolo":"Corsa dei palloni","Regole":"Due o più palloni circolano nello stesso senso nel cerchio: chi si ritrova con due palloni insieme fa penitenza.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"palloni/palloncini","Sezione libro":"In cerchio","Categoria":"Palla"},{"Titolo":"Cuscino in testa","Regole":"Chi è al centro ha un cuscino e deve colpire il compagno chiamato, che per salvarsi chiama subito un altro nome.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"In cerchio","Categoria":"Calmi"},{"Titolo":"Il fischietto","Regole":"L'animatore tiene un fischietto nascosto dietro la schiena, ma il gruppo finge di passarselo: chi entra nel cerchio cerca invano il colpevole.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"fischietto","Sezione libro":"In cerchio","Categoria":"Calmi"},{"Titolo":"Gli avverbi","Regole":"Il gruppo sceglie un avverbio; chi rientra fa domande a cui si risponde secondo quell'avverbio (es. \"lentamente\"). Bisogna indovinarlo.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"In cerchio","Categoria":"Calmi"},{"Titolo":"Zip-Zap","Regole":"Chi è al centro dice ZIP/ZAP/ZOP/ZUP indicando un giocatore, che deve rispondere veloce (vicino destra/sinistra/proprio nome/nome del centrale). ZIPZAP fa scambiare tutti i posti.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"In cerchio","Categoria":"Calmi"},{"Titolo":"Contare in Lappone","Regole":"Il conduttore racconta di un viaggio in Lapponia mentre mette bastoncini a terra dicendo numeri finti, indicando col piede il numero vero: chi indovina il trucco viene coinvolto.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"bastoncino/i","Sezione libro":"In cerchio","Categoria":"Calmi"},{"Titolo":"La scossa","Regole":"Una \"centrale elettrica\" fa partire una stretta di mano che gira il cerchio; chi è al centro deve indovinare dove si trova la \"scossa\" in quel momento.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"In cerchio","Categoria":"Calmi"},{"Titolo":"Leggo prima io","Regole":"Quattro concorrenti hanno una parola scritta in fronte. Devono leggere le parole degli altri senza far leggere la propria: si eliminano a coppie fino alla sfida finale.","N. giocatori":"8-20","Tempo stimato":"10-15 min","Eta consigliata":"Elementari-Medie","Luogo":"Al chiuso o cortile","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"In cerchio, Quiz e tavolo","Categoria":"Calmi"},{"Titolo":"Flipper","Regole":"In cerchio con i piedi uniti a quelli dei vicini, chinati con le mani come martelli, si deve deviare il pallone senza farselo passare tra le gambe.","N. giocatori":"8-25","Tempo stimato":"10-20 min","Eta consigliata":"Tutti","Luogo":"Al chiuso","Materiale":"palloni/palloncini","Sezione libro":"Al chiuso, Da oratorio","Categoria":"Palla"},{"Titolo":"Gioco delle sedie a coppie","Regole":"Coppie di sedie sparse, meno giocatori delle sedie. Chi è in piedi tocca un seduto per prendere il suo posto; quando la musica si ferma chi è in piedi è eliminato.","N. giocatori":"8-25","Tempo stimato":"10-20 min","Eta consigliata":"Tutti","Luogo":"Al chiuso","Materiale":"sedie","Sezione libro":"Al chiuso","Categoria":"Movimento"},{"Titolo":"Piripicchio","Regole":"L'animatore assegna un movimento a ogni parola (piripicchio, piripacchio, piripero). Chi sbaglia il gesto è eliminato.","N. giocatori":"8-25","Tempo stimato":"10-20 min","Eta consigliata":"Tutti","Luogo":"Al chiuso","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Al chiuso","Categoria":"Gruppo"},{"Titolo":"La mummia","Regole":"La squadra deve avvolgere completamente un concorrente con carta igienica, lasciando liberi solo indice destro, ginocchio sinistro e caviglia destra.","N. giocatori":"8-25","Tempo stimato":"10-20 min","Eta consigliata":"Tutti","Luogo":"Al chiuso","Materiale":"carta igienica","Sezione libro":"Al chiuso, Quiz e tavolo","Categoria":"Calmi"},{"Titolo":"Omino Michelin","Regole":"A staffetta si portano vestiti a un compagno che deve indossarne il maggior numero possibile nel tempo dato.","N. giocatori":"8-25","Tempo stimato":"10-20 min","Eta consigliata":"Tutti","Luogo":"Al chiuso","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Al chiuso, Quiz e tavolo","Categoria":"Calmi"},{"Titolo":"Cappello, cannuccia, sedia","Regole":"L'animatore fa gesti con cappello, cannuccia e sedia; i ragazzi devono fare il contrario di quello che lui fa, il più velocemente possibile.","N. giocatori":"8-25","Tempo stimato":"10-20 min","Eta consigliata":"Tutti","Luogo":"Al chiuso","Materiale":"sedie, cannucce, cappello/i","Sezione libro":"Al chiuso, Scherzo, Quiz e tavolo","Categoria":"Calmi"},{"Titolo":"Slot machine","Regole":"Tre ragazzi formano la slot-machine: alla leva mostrano un'espressione (triste/felice/arrabbiato) senza accordarsi. Vince chi fa ottenere la stessa espressione a tutti.","N. giocatori":"8-25","Tempo stimato":"10-20 min","Eta consigliata":"Tutti","Luogo":"Al chiuso","Materiale":"corda/fune","Sezione libro":"Al chiuso","Categoria":"Gruppo"},{"Titolo":"Canzoniere palloncino","Regole":"Si fa partire una canzone per pochi secondi; per rispondere titolo e cantante bisogna gonfiare un palloncino, legarlo e correre a scoppiarlo sulla sedia della squadra.","N. giocatori":"8-25","Tempo stimato":"10-20 min","Eta consigliata":"Tutti","Luogo":"Al chiuso","Materiale":"palloni/palloncini, sedie","Sezione libro":"Al chiuso","Categoria":"Movimento"},{"Titolo":"Soffio ping-pong","Regole":"Seduti uno di fronte all'altro, si soffia una pallina da ping-pong per farla cadere dal lato avversario.","N. giocatori":"8-25","Tempo stimato":"10-20 min","Eta consigliata":"Tutti","Luogo":"Al chiuso","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Al chiuso","Categoria":"Palla"},{"Titolo":"Scoppia il palloncino","Regole":"Ognuno lega un palloncino alla caviglia destra: al via si cerca di scoppiare quello degli avversari senza far scoppiare il proprio.","N. giocatori":"8-25","Tempo stimato":"10-20 min","Eta consigliata":"Tutti","Luogo":"Al chiuso","Materiale":"palloni/palloncini","Sezione libro":"Al chiuso, Da oratorio, All'aperto","Categoria":"Movimento"},{"Titolo":"Limbo","Regole":"Si passa sotto una corda che si abbassa ad ogni giro, senza cadere. Si può fare individualmente o a squadre.","N. giocatori":"8-25","Tempo stimato":"10-20 min","Eta consigliata":"Tutti","Luogo":"Al chiuso","Materiale":"corda/fune","Sezione libro":"Al chiuso","Categoria":"Movimento"},{"Titolo":"Terremoto","Regole":"Gruppi di 3 formano \"case\" (due pareti + un inquilino). L'animatore chiama \"parete destra/sinistra/inquilino\" per farli scambiare, mentre i giocatori \"single\" rubano posto. \"Terremoto!\" scioglie tutte le case.","N. giocatori":"8-25","Tempo stimato":"10-20 min","Eta consigliata":"Tutti","Luogo":"Al chiuso","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Al chiuso","Categoria":"Movimento"},{"Titolo":"Pesci in padella","Regole":"In ginocchio, si soffia un pesciolino di carta verso una 'padella' disegnata a terra: vince chi lo fa entrare per primo.","N. giocatori":"8-25","Tempo stimato":"10-20 min","Eta consigliata":"Tutti","Luogo":"Al chiuso","Materiale":"gessetto","Sezione libro":"Al chiuso","Categoria":"Gruppo"},{"Titolo":"L'allegra fattoria","Regole":"Ognuno riceve segretamente un verso di animale. Al segnale tutti lo emettono e devono raggrupparsi coi propri simili: vince il gruppo che si forma per primo.","N. giocatori":"8-25","Tempo stimato":"10-20 min","Eta consigliata":"Tutti","Luogo":"Al chiuso","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Al chiuso","Categoria":"Movimento"},{"Titolo":"Pesci nella rete","Regole":"Una squadra forma una \"rete\" con le mani unite in cerchio e conta ad alta voce fino a un numero segreto; i \"pesci\" devono entrare e uscire dalla rete prima che si chiuda.","N. giocatori":"8-25","Tempo stimato":"10-20 min","Eta consigliata":"Tutti","Luogo":"Al chiuso","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Al chiuso, Da oratorio","Categoria":"Movimento"},{"Titolo":"Mario fa così","Regole":"Tutti vicini in fila: il primo dice \"Mario fa così\" mimando un gesto, ripetuto da tutti; all'ultimo gesto si butta addosso al vicino scatenando un domino di cadute.","N. giocatori":"8-25","Tempo stimato":"10-20 min","Eta consigliata":"Tutti","Luogo":"Al chiuso","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Al chiuso, Scherzo","Categoria":"Calmi"},{"Titolo":"Castellone (Bandiera Genovese)","Regole":"Due squadre devono rubare la bandiera avversaria nel campo opposto. Chi è toccato resta bloccato finché un compagno non lo libera toccandolo.","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"All'aperto","Categoria":"Movimento"},{"Titolo":"Bandiera quadra","Regole":"Come il castellone ma con 4 squadre in un campo diviso in quattro, con zona neutra al centro. Chi perde la bandiera è eliminato.","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"All'aperto","Categoria":"Movimento"},{"Titolo":"Bandiera lunga","Regole":"Squadre numerate senza farsi sentire; l'arbitro chiama un numero a turno alterno: il corridore va verso la bandiera avversaria inseguito da tutti gli avversari.","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"All'aperto","Categoria":"Movimento"},{"Titolo":"Massacro","Regole":"Tutti dentro un cerchio tranne uno fuori che li colpisce con la palla; i colpiti escono e aiutano a colpire gli altri.","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"palla/e","Sezione libro":"All'aperto","Categoria":"Palla"},{"Titolo":"Palla avvelenata","Regole":"Un lanciatore per squadra colpisce gli avversari nel campo opposto; i colpiti diventano prigionieri dietro la linea avversaria e possono colpire da lì per liberarsi.","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"All'aperto","Categoria":"Movimento"},{"Titolo":"Palla base","Regole":"Versione oratoriana del baseball: si corre tra le basi mentre la squadra in difesa recupera la palla e la passa al \"portiere\" che la schiaccia a terra per fermare il gioco.","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"palla/e","Sezione libro":"All'aperto","Categoria":"Palla"},{"Titolo":"Rubabandiera figurata","Regole":"Come il rubabandiera classico ma chiamando combinazioni (2 numeri = sedia, 3 = aereo...) invece del singolo numero.","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"sedie","Sezione libro":"All'aperto, Da oratorio","Categoria":"Movimento"},{"Titolo":"Palla numerata","Regole":"Giocatori numerati come nel fazzoletto: chiamati due numeri, corrono al pallone e cercano di colpire l'avversario al volo.","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"palloni/palloncini","Sezione libro":"All'aperto","Categoria":"Palla"},{"Titolo":"Mezzogiorno di fuoco","Regole":"Come rubabandiera ma con un pallone a testa per squadra: chi arriva prima al proprio pallone cerca di colpire l'avversario.","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"palloni/palloncini","Sezione libro":"All'aperto, Da oratorio","Categoria":"Palla"},{"Titolo":"Frost","Regole":"Una squadra fa gli \"orsi bianchi\" e lancia una palla di neve leggera; l'altra attraversa il percorso senza farsi colpire. I colpiti restano \"congelati\" finché non liberati.","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"palla/e","Sezione libro":"All'aperto, Da oratorio","Categoria":"Palla"},{"Titolo":"Virus","Regole":"Si lanciano più palline possibili nel campo avversario: vince chi ne ha di meno nel proprio campo al termine del tempo.","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"All'aperto","Categoria":"Movimento"},{"Titolo":"Roverino","Regole":"Si passa un anello di plastica cercando di infilarlo al volo su un bastone tenuto da un giocatore all'estremità del campo, massimo 3 passi a testa.","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"bastoncino/i, anelli","Sezione libro":"All'aperto","Categoria":"Movimento"},{"Titolo":"Bombardieri","Regole":"Attacco/difesa: i bombardieri devono raggiungere l'area di tiro sganciando bombe (palloncini) mentre la contraerea li \"scalpa\" per eliminarli.","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"palloni/palloncini","Sezione libro":"All'aperto","Categoria":"Palla"},{"Titolo":"Scalpo","Regole":"Ognuno ha uno scalpo infilato nella cintura: al via si cerca di rubare quello degli altri difendendo il proprio senza usare le mani.","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"scalpi di stoffa","Sezione libro":"All'aperto, Da oratorio","Categoria":"Movimento"},{"Titolo":"Spia-Generale","Regole":"Ogni squadra ha un generale e una spia nascosti tra numeri progressivi. La spia uccide solo il generale; i numeri si eliminano tra loro dal più basso al più alto.","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"biglietti/foglietti","Sezione libro":"All'aperto","Categoria":"Movimento"},{"Titolo":"Gavettone Countdown","Regole":"Si passano almeno 30 gavettoni tra i membri della squadra; al termine dei passaggi si può colpire un avversario per eliminarlo.","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"gavettoni (palloncini d’acqua)","Sezione libro":"All'aperto","Categoria":"Acqua"},{"Titolo":"Calcioletto","Regole":"Come rubabandiera ma con un pallone: al numero chiamato si corre a fare gol; penalità per chi tocca la palla che esce.","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"palloni/palloncini, palla/e","Sezione libro":"All'aperto, Da oratorio","Categoria":"Palla"},{"Titolo":"Difendete il re","Regole":"Ogni squadra protegge il proprio \"Re\" (che salta a piedi uniti) colpendo il Re avversario con palla di gommapiuma, mentre i \"cavalieri\" fanno scudo.","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"palla/e","Sezione libro":"All'aperto","Categoria":"Palla"},{"Titolo":"Gioco del Rosario","Regole":"Variante di Bombardieri/Scalpo: si attaccano i grani del rosario su un cartellone invece di gettare bombe; chi è toccato consegna il grano.","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"cartellone, scalpi di stoffa","Sezione libro":"All'aperto","Categoria":"Movimento"},{"Titolo":"Piramide dei legni","Regole":"Una squadra fuori dal cerchio deve abbattere la piramide di legni protetta dall'altra squadra dentro, senza calpestare la riga.","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"palloni/palloncini, legni/tavolette","Sezione libro":"All'aperto","Categoria":"Palla"},{"Titolo":"Piramide dei legni a squadre","Regole":"Ogni squadra ha una piramide da difendere nel proprio angolo e cerca di abbattere quelle avversarie.","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"palloni/palloncini, legni/tavolette","Sezione libro":"All'aperto","Categoria":"Palla"},{"Titolo":"Tiro alla fune","Regole":"Versione classica: si tira la fune con punto centrale marcato finché non attraversa il centro campo dalla propria parte.","N. giocatori":"10-30 (2+ squadre)","Tempo stimato":"10-15 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto o salone grande","Materiale":"corda/fune","Sezione libro":"Con la corda","Categoria":"Movimento"},{"Titolo":"Fune incrociata","Regole":"Due corde incrociate al centro di un cerchio: A contro B da un lato, C contro D dall'altro. Chi entra nel cerchio perde.","N. giocatori":"10-30 (2+ squadre)","Tempo stimato":"10-15 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto o salone grande","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Con la corda","Categoria":"Movimento"},{"Titolo":"Tiro alla fune circolare","Regole":"Fune chiusa a cerchio: ogni squadra fa pressione per raggiungere la propria bandiera a pochi metri di distanza.","N. giocatori":"10-30 (2+ squadre)","Tempo stimato":"10-15 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto o salone grande","Materiale":"corda/fune","Sezione libro":"Con la corda","Categoria":"Movimento"},{"Titolo":"Tiro alla fune in cerchio","Regole":"Tenendo la corda con una mano rivolti verso l'esterno, ognuno cerca di raggiungere la propria bandierina senza mollare la presa.","N. giocatori":"10-30 (2+ squadre)","Tempo stimato":"10-15 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto o salone grande","Materiale":"corda/fune","Sezione libro":"Con la corda","Categoria":"Movimento"},{"Titolo":"Il quadrilatero","Regole":"Fune legata a quadrato con un anello per vertice: ogni squadra tira il proprio angolo per raggiungere la bandiera esterna.","N. giocatori":"10-30 (2+ squadre)","Tempo stimato":"10-15 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto o salone grande","Materiale":"corda/fune, anelli","Sezione libro":"Con la corda","Categoria":"Movimento"},{"Titolo":"Tiro alla fune in quattro","Regole":"Due funi legate a croce; i numeri chiamati corrono al centro e tirano il proprio braccio oltre la linea della squadra.","N. giocatori":"10-30 (2+ squadre)","Tempo stimato":"10-15 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto o salone grande","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Con la corda","Categoria":"Movimento"},{"Titolo":"Artiglieria","Regole":"Gioco di ruolo con Re, Regina, Cavalieri, Prete, Mago, Arcieri e Fanti, ognuno con carte \"uccido/vengo ucciso\"; obiettivo uccidere il Re avversario (regole dettagliate nel documento originale).","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"carte","Sezione libro":"All'aperto","Categoria":"Movimento"},{"Titolo":"Ghostbusters","Regole":"Gli animatori \"acchiappa fantasmi\" catturano i bambini-fantasmi con nastri; i fantasmi liberi colorano facce nascoste nel campo per fare punti spavento (regole articolate, vedi PDF originale).","N. giocatori":"12-30 (2+ squadre)","Tempo stimato":"20-40 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, campo grande","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"All'aperto","Categoria":"Movimento"},{"Titolo":"Il fuggitivo","Regole":"Ogni squadra protegge il proprio fuggitivo col cappello mentre cerca di rubare quello avversario; chi tocca la maglietta del fuggitivo si \"avvelena\".","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"cappello/i","Sezione libro":"Da oratorio","Categoria":"Movimento"},{"Titolo":"Lo scimmione","Regole":"Le \"banane\" attraversano il territorio degli scimmioni: se toccate si bloccano e gli scimmioni hanno 10 secondi per catturarle.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Da oratorio","Categoria":"Movimento"},{"Titolo":"Elasticone","Regole":"Gioco a \"vantaggio\": chi parte dopo può eliminare chi è partito prima, ma tornando alla linea si riacquista il vantaggio.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Da oratorio","Categoria":"Movimento"},{"Titolo":"Il sasso","Regole":"Uno spago legato alla testa di ogni giocatore regge un sasso: la squadra deve infilarlo nella bottiglia muovendo solo il corpo, senza mani.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"sassi, spago","Sezione libro":"Da oratorio","Categoria":"Movimento"},{"Titolo":"Palla nome","Regole":"Si lancia la palla in aria gridando un nome; chi non la prende al volo deve tirarla per colpire qualcuno. Tre vite a testa.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"palla/e","Sezione libro":"Da oratorio","Categoria":"Palla"},{"Titolo":"Ovo","Regole":"Chi ha la palla colpisce al volo gli altri; i colpiti seduti restano in gioco toccando la palla senza alzarsi per liberarsi. Regole articolate (vedi PDF) su salvataggi e alleanze vietate.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"palla/e","Sezione libro":"Da oratorio","Categoria":"Palla"},{"Titolo":"Bocconcino","Regole":"Bocconcino tocca i compagni per \"salvarli\" sperando di non incappare nel Coccodrillo nascosto tra loro, che lo insegue se toccato.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Da oratorio","Categoria":"Movimento"},{"Titolo":"Cappuccetto Rosso e i sette nani","Regole":"Il lupo deve acchiappare, nell'ordine, Cappuccetto, la Nonna e poi i nani, mentre il cacciatore bendato cerca di prendere lui per liberare tutti.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"bende","Sezione libro":"Da oratorio","Categoria":"Movimento"},{"Titolo":"Zeus","Regole":"Coppie a cavalluccio devono attraversare il campo senza farsi colpire dai \"fulmini\" (pallone) di Zeus al centro.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"palloni/palloncini","Sezione libro":"Da oratorio","Categoria":"Palla"},{"Titolo":"Gallo","Regole":"Il gallo (che non può correre) colpisce i giocatori con la palla; i colpiti rotolano a terra finché un compagno non li libera toccandoli.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"palla/e","Sezione libro":"Da oratorio","Categoria":"Palla"},{"Titolo":"Rubabandiera","Regole":"Versione classica: si chiama un numero e i due giocatori corrono a prendere l'oggetto al centro senza farsi toccare.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Da oratorio","Categoria":"Movimento"},{"Titolo":"Anfore","Regole":"Due giocatori si rincorrono; chi è inseguito può salvarsi attaccandosi a una coppia (anfora), facendo scattare l'altro membro come nuovo inseguito.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Da oratorio","Categoria":"Movimento"},{"Titolo":"Canguri","Regole":"A turno le squadre avanzano con un salto; si vince toccando l'avversario. Ogni giocatore ha tre vite.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Da oratorio","Categoria":"Movimento"},{"Titolo":"Carro armato","Regole":"Terzetti mano nella mano formano un carro armato (2 cannoni + 1 base): si colpisce con la palla i gruppi avversari, la base vale l'intero carro.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"palloni/palloncini, palla/e","Sezione libro":"Da oratorio","Categoria":"Palla"},{"Titolo":"Caccia al sassolino","Regole":"L'animatore finge di posare un sassolino in ogni mano; chi lo riceve davvero scatta a correre inseguito dagli altri.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"sassi","Sezione libro":"Da oratorio","Categoria":"Movimento"},{"Titolo":"Birilli in cerchio","Regole":"Una squadra dentro deve colpire 5 giocatori esterni col pallone, l'altra deve abbattere i 5 birilli centrali.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"palloni/palloncini, birilli","Sezione libro":"Da oratorio","Categoria":"Palla"},{"Titolo":"I cavalieri imbarazzati","Regole":"I cavalli con i cavalieri sulle spalle corrono a strappare pezzi di carta igienica appesi: vince chi ne colleziona di più.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"carta igienica","Sezione libro":"Da oratorio","Categoria":"Movimento"},{"Titolo":"Bianchi e neri","Regole":"Al nome della propria squadra si scappa verso la propria linea di fondo evitando le palle di stoffa lanciate dagli avversari.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Da oratorio","Categoria":"Movimento"},{"Titolo":"Fora-Fora","Regole":"Ogni squadra difende un tappo su un vulcano di sabbia; al numero chiamato i due \"guardiani\" corrono a rubare il tappo avversario (regole dettagliate nel PDF).","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Da oratorio","Categoria":"Movimento"},{"Titolo":"I 4 cantoni","Regole":"I giocatori negli angoli si scambiano posto mentre chi è al centro cerca di occupare l'angolo lasciato libero.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Da oratorio","Categoria":"Movimento"},{"Titolo":"Pirati all'arrembaggio","Regole":"Bisogna recuperare più oggetti possibili in una zona sorvegliata: chi viene toccato dai guardiani deve ripartire.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Da oratorio","Categoria":"Movimento"},{"Titolo":"Corri e porta a casa","Regole":"Le squadre corrono verso il centro per impossessarsi dei palloni e portarli nella propria base, contrastandosi a vicenda.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"palloni/palloncini","Sezione libro":"Da oratorio","Categoria":"Palla"},{"Titolo":"Recupera il tesoro","Regole":"Si attraversa una zona con ostacoli per recuperare pezzi di \"tesoro\" e portarli alla base navale, un pezzo alla volta.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Da oratorio","Categoria":"Movimento"},{"Titolo":"Lo squalo","Regole":"Tutti attraversano il campo evitando lo squalo; i catturati si tengono per mano formando una catena-rete che aiuta a catturare gli altri.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Da oratorio","Categoria":"Movimento"},{"Titolo":"Gatto e topo","Regole":"Il gatto cattura i topi toccandoli (restano fermi a gambe divaricate); un topo libero può liberarli passandogli sotto.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Da oratorio","Categoria":"Movimento"},{"Titolo":"Torretta","Regole":"Ogni squadra forma un cerchio col capo al centro che tira la palla per eliminare gli avversari; se il caposquadra prende la palla al volo elimina tutta la squadra avversaria.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"palla/e","Sezione libro":"Da oratorio","Categoria":"Palla"},{"Titolo":"Doppio slalom","Regole":"Come il calcioletto: al numero chiamato si corre sul pallone cercando di segnare nella porta avversaria, con penalità in caso di errore.","N. giocatori":"10-30","Tempo stimato":"15-30 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto, cortile/campo","Materiale":"palloni/palloncini","Sezione libro":"Da oratorio, All'aperto","Categoria":"Palla"},{"Titolo":"Elefante","Regole":"Due animatori sotto una coperta fanno l'elefante che \"passa sopra\" un volontario sdraiato, che riceve a sorpresa un bicchiere d'acqua in faccia.","N. giocatori":"5-20 (+ pubblico)","Tempo stimato":"5-10 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o cortile","Materiale":"bicchieri, coperta","Sezione libro":"Scherzo","Categoria":"Calmi"},{"Titolo":"La macchina ingranditrice","Regole":"Un finto macchinario \"ingrandisce\" oggetti gettati dentro (cucchiaino→cucchiaio, fazzolettino→lenzuolo); alla fine esce un secchio d'acqua a sorpresa.","N. giocatori":"5-20 (+ pubblico)","Tempo stimato":"5-10 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o cortile","Materiale":"cucchiaio/i","Sezione libro":"Scherzo","Categoria":"Calmi"},{"Titolo":"Supersoffio","Regole":"Si allontana progressivamente una candela da spegnere; alla fine si benda il giocatore e gli si mette davanti una ciotola di farina da soffiare addosso a sé.","N. giocatori":"5-20 (+ pubblico)","Tempo stimato":"5-10 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o cortile","Materiale":"bende, candela, farina","Sezione libro":"Scherzo","Categoria":"Calmi"},{"Titolo":"L'ingrediente magico","Regole":"Si invitano gli spettatori ad assaggiare un intruglio misterioso; a sorpresa si rivela un calzino come \"ingrediente segreto\".","N. giocatori":"5-20 (+ pubblico)","Tempo stimato":"5-10 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o cortile","Materiale":"pentola/intruglio finto, calzino (scherzo)","Sezione libro":"Scherzo","Categoria":"Calmi"},{"Titolo":"Gimcana beffa","Regole":"Due concorrenti memorizzano un percorso tra bicchieri d'acqua, poi si bendano e i bicchieri vengono tolti: devono passare \"in mezzo\" a bicchieri ormai inesistenti.","N. giocatori":"5-20 (+ pubblico)","Tempo stimato":"5-10 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o cortile","Materiale":"bende, bicchieri","Sezione libro":"Scherzo","Categoria":"Calmi"},{"Titolo":"Corsa con il cieco","Regole":"Coppie intrecciate a braccia raggiungono una linea a 50 metri e tornano senza girarsi: chi guidava diventa cieco al ritorno.","N. giocatori":"10-30 (a squadre)","Tempo stimato":"10-20 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto o salone grande","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Staffette","Categoria":"Staffette"},{"Titolo":"Palla a sedere","Regole":"Coppie con un palloncino tra i sederi devono percorrere un tragitto raccogliendo oggetti senza farlo cadere.","N. giocatori":"10-30 (a squadre)","Tempo stimato":"10-20 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto o salone grande","Materiale":"palloni/palloncini","Sezione libro":"Staffette","Categoria":"Staffette"},{"Titolo":"I pompieri","Regole":"A coppie, uno bendato scoppia un gavettone appeso mentre l'altro raccoglie l'acqua con una caraffa: vince chi ne raccoglie di più.","N. giocatori":"10-30 (a squadre)","Tempo stimato":"10-20 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto o salone grande","Materiale":"bende, gavettoni (palloncini d’acqua)","Sezione libro":"Staffette","Categoria":"Acqua"},{"Titolo":"Staffetta dei mimi","Regole":"Ogni giocatore riceve dal conduttore un oggetto da mimare in silenzio ai compagni, che devono scriverne il nome per far partire il successivo.","N. giocatori":"10-30 (a squadre)","Tempo stimato":"10-20 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto o salone grande","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Staffette","Categoria":"Staffette"},{"Titolo":"Corsa coi sacchi","Regole":"Classica corsa saltando dentro un sacco.","N. giocatori":"10-30 (a squadre)","Tempo stimato":"10-20 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto o salone grande","Materiale":"sacchi","Sezione libro":"Staffette","Categoria":"Staffette"},{"Titolo":"Carriola umana","Regole":"Classica carriola: uno cammina sulle mani sorretto per le gambe dal compagno.","N. giocatori":"10-30 (a squadre)","Tempo stimato":"10-20 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto o salone grande","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Staffette","Categoria":"Staffette"},{"Titolo":"Bomba e fiore","Regole":"Si corre a pescare un biglietto: \"fiore\" vale un punto, \"bomba\" fa esplodere il giocatore che va riportato di peso dai compagni.","N. giocatori":"10-30 (a squadre)","Tempo stimato":"10-20 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto o salone grande","Materiale":"biglietti/foglietti","Sezione libro":"Staffette","Categoria":"Staffette"},{"Titolo":"Ciechi e zoppi","Regole":"I ciechi bendati portano in spalla gli zoppi che li guidano fino al traguardo.","N. giocatori":"10-30 (a squadre)","Tempo stimato":"10-20 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto o salone grande","Materiale":"palla/e, bende","Sezione libro":"Staffette","Categoria":"Staffette"},{"Titolo":"Gamba tesa","Regole":"Seduti in fila, ci si passa la palla di piede in piede fino a un cestino finale.","N. giocatori":"10-30 (a squadre)","Tempo stimato":"10-20 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto o salone grande","Materiale":"palla/e, sedie","Sezione libro":"Staffette","Categoria":"Staffette"},{"Titolo":"Corsa dei mattoni","Regole":"Si avanza appoggiando i piedi solo su tre mattoni, spostandoli a mano via via.","N. giocatori":"10-30 (a squadre)","Tempo stimato":"10-20 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto o salone grande","Materiale":"mattoni (o simili)","Sezione libro":"Staffette","Categoria":"Staffette"},{"Titolo":"Puzzle di fuoco","Regole":"Si attraversa un corridoio \"infuocato\" portando un pezzo di puzzle da attaccare al tabellone, schivando i palloni lanciati dall'altra squadra.","N. giocatori":"10-30 (a squadre)","Tempo stimato":"10-20 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto o salone grande","Materiale":"palloni/palloncini, puzzle","Sezione libro":"Staffette","Categoria":"Staffette"},{"Titolo":"Corsa del cucchiaio","Regole":"Si spinge un tappo di bottiglia con un cucchiaio legato con un filo alla cintura, senza mani.","N. giocatori":"10-30 (a squadre)","Tempo stimato":"10-20 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto o salone grande","Materiale":"cucchiaio/i","Sezione libro":"Staffette","Categoria":"Staffette"},{"Titolo":"Staffetta dell'ubriaco","Regole":"Prima di correre, ogni concorrente gira dieci volte su se stesso intorno a un bastone tenuto con le mani.","N. giocatori":"10-30 (a squadre)","Tempo stimato":"10-20 min","Eta consigliata":"Elementari-Medie","Luogo":"All'aperto o salone grande","Materiale":"bastoncino/i","Sezione libro":"Staffette","Categoria":"Staffette"},{"Titolo":"Marines e Vietcong","Regole":"Le squadre avanzano strisciando a turno verso una bandiera centrale; a comando ci si alza e con la torcia si cerca di riconoscere e \"eliminare\" un avversario individuato.","N. giocatori":"15-40 (2 squadre)","Tempo stimato":"30-60 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, spazio ampio e buio","Materiale":"torce/pile","Sezione libro":"Notturni","Categoria":"Notturni"},{"Titolo":"Alce rossa","Regole":"Ogni giocatore ha un codice scritto in fronte; entrare nella base avversaria e leggere il codice (con torcia) vale un cartoncino punto.","N. giocatori":"15-40 (2 squadre)","Tempo stimato":"30-60 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, spazio ampio e buio","Materiale":"torce/pile, cartoncini","Sezione libro":"Notturni","Categoria":"Notturni"},{"Titolo":"3 passi","Regole":"Al buio ci si avvicina alla bandiera avversaria; se illuminati e \"STOP\", contando tre passi si può essere eliminati, altrimenti si torna alla base.","N. giocatori":"15-40 (2 squadre)","Tempo stimato":"30-60 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, spazio ampio e buio","Materiale":"torce/pile","Sezione libro":"Notturni","Categoria":"Notturni"},{"Titolo":"Animalatori","Regole":"Gli animatori nascosti fanno versi di animali con punteggi segreti; i gruppetti li cercano al buio e segnano chi hanno trovato per sommare punti a fine gioco.","N. giocatori":"15-40 (2 squadre)","Tempo stimato":"30-60 min","Eta consigliata":"Medie-Superiori","Luogo":"All'aperto, spazio ampio e buio","Materiale":"torce/pile","Sezione libro":"Notturni","Categoria":"Notturni"},{"Titolo":"Scartare caramella con posate","Regole":"Scartare una caramella usando solo le posate, senza mani.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"Lotta dei galli","Regole":"Accosciati uno di fronte all'altro ci si spinge senza usare le mani, cercando di far cadere o spingere fuori dal cerchio l'avversario.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"Pesca la mela","Regole":"Classico: pescare la mela galleggiante usando solo la bocca.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Acqua"},{"Titolo":"Elettrodomestici","Regole":"La squadra \"disegna\" con i propri corpi un elettrodomestico assegnato, con suoni e breve descrizione delle parti.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"Cerca definizione sul vocabolario","Regole":"Prova da caccia al tesoro: trovare una definizione specifica sfogliando il vocabolario.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"vocabolario","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"Portare 10 foglie diverse","Regole":"Prova di raccolta naturalistica per caccia al tesoro.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"Portare insetti vivi","Regole":"Prova di raccolta naturalistica per caccia al tesoro.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"Portare 10 oggetti rossi","Regole":"Prova di ricerca oggetti per caccia al tesoro.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"Indovina oggetto nello scatolone","Regole":"Infilando la mano nello scatolone senza guardare, bisogna riconoscere l'oggetto al tatto.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"Cappello cucchiaio","Regole":"Trasportare palline da ping-pong da un punto all'altro usando un cucchiaio attaccato al cappello.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"cucchiaio/i, cappello/i, palline da ping-pong","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"Cannuccia coi ceci","Regole":"Travasare più ceci possibile da un secchio all'altro aspirandoli con la cannuccia, a tempo.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"cannucce, ceci","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"Elenco telefonico","Regole":"Trovare il numero corrispondente a un nominativo dato, il più velocemente possibile.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Movimento"},{"Titolo":"Passare attraverso l'elastico","Regole":"Passare attraverso un elastico teso senza toccarlo.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"La tracce","Regole":"Con una sagoma forata si segnano punti a caso sul foglio: bisogna creare un disegno collegando i punti con linee.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"Passa l'anello","Regole":"Infilare anelli da tenda su una cannuccia e passarli al compagno.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"cannucce, anelli","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"Tiro a segno","Regole":"Tiro a segno classico con varianti di bersagli (barattoli, freccette, anelli su bastoni).","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"anelli","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"La pesca","Regole":"Con una canna e un amo si \"pescano\" oggetti a terra, oppure si lancia un anello di legno sul collo di bottiglie a punteggio.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"anelli","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Movimento"},{"Titolo":"Dinamite pericolosa","Regole":"Mentre un giocatore tiene un fiammifero acceso, gli altri lanciano oggetti nei cestini finché non si spegne.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"fiammifero/accendino (attenzione fuoco)","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Movimento"},{"Titolo":"Il puzzle","Regole":"Ricomporre un puzzle assegnato alla squadra, eventualmente dopo un quiz.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"puzzle","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"In ordine","Regole":"Mettersi in ordine (altezza, età, alfabetico...) il più velocemente possibile.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"La pastina","Regole":"Dividere velocemente un sacchetto di 4 tipi di pastina mescolati nelle rispettive categorie.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"Il vocabolario","Regole":"Collegare parole poco comuni alle loro definizioni corrette, in modo sparso su un foglio.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"Scenette a tema","Regole":"Costruire ed esibire una scenetta comica su un tema dato dagli animatori (es. famiglia allo zoo, ufficio postale, preistoria).","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"Indovina cosa c'è","Regole":"Toccando dall'esterno un sacco con 5-6 oggetti dentro, bisogna indovinarli il più in fretta possibile.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"sacchetti","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"Naturone...","Regole":"Elenco di oggetti naturali/da ricercare (foglie, bastoncini di ghiacciolo, formiche, insetti, fiori...) da raccogliere in un tempo dato.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"bastoncino/i","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"Abbatti il birillo","Regole":"In fila indiana, si tira uno alla volta cercando di abbattere il maggior numero di birilli nel tempo dato.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"birilli","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Movimento"},{"Titolo":"Ricercatore geografico","Regole":"Trovare su una cartina geografica località, fiumi, città o monti dati, entro un tempo stabilito.","N. giocatori":"1-10 a turno","Tempo stimato":"5-15 min","Eta consigliata":"Tutti","Luogo":"Al chiuso o esterno (varia)","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Prove/Caccia al tesoro","Categoria":"Calmi"},{"Titolo":"Pictionary","Regole":"Un componente disegna una parola sul cartellone senza usare lettere o numeri; la squadra deve indovinarla.","N. giocatori":"10-30 (a squadre)","Tempo stimato":"20-45 min","Eta consigliata":"Tutti","Luogo":"Al chiuso, seduti","Materiale":"cartellone","Sezione libro":"Quiz e tavolo","Categoria":"Calmi"},{"Titolo":"Il mimo","Regole":"Un componente mima proverbi, professioni, titoli di film o canzoni; la squadra indovina. Nel documento originale ci sono liste pronte di proverbi, film e canzoni da usare.","N. giocatori":"10-30 (a squadre)","Tempo stimato":"20-45 min","Eta consigliata":"Tutti","Luogo":"Al chiuso, seduti","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Quiz e tavolo","Categoria":"Calmi"},{"Titolo":"Saltinmente","Regole":"Come il \"nome cosa città\": si estrae una lettera e si riempiono colonne di categorie con parole che iniziano con quella lettera; punti extra se nessun altro ha trovato la stessa parola.","N. giocatori":"10-30 (a squadre)","Tempo stimato":"20-45 min","Eta consigliata":"Tutti","Luogo":"Al chiuso, seduti","Materiale":"penna","Sezione libro":"Quiz e tavolo","Categoria":"Calmi"},{"Titolo":"Sapientone","Regole":"Gioco da tabellone in stile \"gioco dell'oca\" con 8 \"facoltà\" a tema (Geografia, Teologia, Sportologia...) da superare con un esamino per guadagnare la laurea e punti.","N. giocatori":"10-30 (a squadre)","Tempo stimato":"20-45 min","Eta consigliata":"Tutti","Luogo":"Al chiuso, seduti","Materiale":"cartellone, dado","Sezione libro":"Quiz e tavolo","Categoria":"Calmi"},{"Titolo":"Battaglia navale","Regole":"Battaglia navale applicata a una serata: colpire una mina richiede di superare una prova (domande, giochi, scherzi) per continuare.","N. giocatori":"10-30 (a squadre)","Tempo stimato":"20-45 min","Eta consigliata":"Tutti","Luogo":"Al chiuso, seduti","Materiale":"Nessuno (o materiale improvvisato)","Sezione libro":"Quiz e tavolo, All'aperto","Categoria":"Calmi"}];
+
+const CATS = [
+  {id:'Movimento', label:'Movimento'},
+  {id:'Palla', label:'Palla'},
+  {id:'Gruppo', label:'Gruppo'},
+  {id:'Staffette', label:'Staffette'},
+  {id:'Calmi', label:'Calmi'},
+  {id:'Acqua', label:'Acqua'},
+  {id:'Notturni', label:'Notturni'},
+];
+
+const LS_DATA = 'oratorio_games_v1';
+const LS_PLAYED = 'oratorio_played_v1';
+const LS_UPDATED_AT = 'oratorio_updated_at_v1';
+const LS_SCORES = 'oratorio_scores_v1';
+
+const TEAMS = ['Gialla','Blu','Rossa','Verde'];
+function teamColor(t){ return getComputedStyle(document.documentElement).getPropertyValue('--team-'+t).trim(); }
+
+function loadScoreLog(){
+  try{ return JSON.parse(store.get(LS_SCORES)) || []; }catch(e){ return []; }
+}
+function saveScoreLog(log){ store.set(LS_SCORES, JSON.stringify(log)); }
+let SCORE_LOG = loadScoreLog();
+
+// --- Immagini (IndexedDB, separate da localStorage) ---
+const IMG_DB_NAME = 'oratorioImagesDB';
+const IMG_STORE = 'images';
+let IMAGE_CACHE = {};
+function imgKey(title){ return String(title).trim().toLowerCase(); }
+function openImageDB(){
+  return new Promise((resolve, reject)=>{
+    const req = indexedDB.open(IMG_DB_NAME, 1);
+    req.onupgradeneeded = ()=>{ req.result.createObjectStore(IMG_STORE); };
+    req.onsuccess = ()=> resolve(req.result);
+    req.onerror = ()=> reject(req.error);
+  });
+}
+async function saveImageToDB(key, dataUrl){
+  const db = await openImageDB();
+  return new Promise((resolve, reject)=>{
+    const tx = db.transaction(IMG_STORE, 'readwrite');
+    tx.objectStore(IMG_STORE).put(dataUrl, key);
+    tx.oncomplete = ()=> resolve();
+    tx.onerror = ()=> reject(tx.error);
+  });
+}
+async function deleteImageFromDB(key){
+  const db = await openImageDB();
+  return new Promise((resolve, reject)=>{
+    const tx = db.transaction(IMG_STORE, 'readwrite');
+    tx.objectStore(IMG_STORE).delete(key);
+    tx.oncomplete = ()=> resolve();
+    tx.onerror = ()=> reject(tx.error);
+  });
+}
+async function loadAllImagesFromDB(){
+  const db = await openImageDB();
+  return new Promise((resolve, reject)=>{
+    const tx = db.transaction(IMG_STORE, 'readonly');
+    const store = tx.objectStore(IMG_STORE);
+    const keysReq = store.getAllKeys();
+    const valsReq = store.getAll();
+    tx.oncomplete = ()=>{
+      const cache = {};
+      keysReq.result.forEach((k,i)=>{ cache[k] = valsReq.result[i]; });
+      resolve(cache);
+    };
+    tx.onerror = ()=> reject(tx.error);
+  });
+}
+function resizeImageFile(file, maxDim){
+  maxDim = maxDim || 900;
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = (e)=>{
+      const img = new Image();
+      img.onload = ()=>{
+        let w = img.width, h = img.height;
+        if(w > maxDim || h > maxDim){
+          if(w > h){ h = Math.round(h * maxDim / w); w = maxDim; }
+          else { w = Math.round(w * maxDim / h); h = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.78));
+      };
+      img.onerror = ()=> reject(new Error('Immagine non valida'));
+      img.src = e.target.result;
+    };
+    reader.onerror = ()=> reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+function scoreTotals(){
+  const t = {Gialla:0, Blu:0, Rossa:0, Verde:0};
+  SCORE_LOG.forEach(entry=>{
+    TEAMS.forEach(team=> t[team] += (entry.points[team]||0));
+  });
+  return t;
+}
+
+function loadGames(){
+  try{
+    const raw = store.get(LS_DATA);
+    if(raw){ return JSON.parse(raw); }
+  }catch(e){}
+  return DEFAULT_GAMES;
+}
+function saveGames(games){
+  store.set(LS_DATA, JSON.stringify(games));
+  store.set(LS_UPDATED_AT, new Date().toLocaleString('it-IT'));
+}
+function loadPlayed(){
+  try{ return JSON.parse(store.get(LS_PLAYED)) || {}; }catch(e){ return {}; }
+}
+function savePlayed(p){ store.set(LS_PLAYED, JSON.stringify(p)); }
+
+let GIOCO_OROLOGIO = '';
+const NAT = window.MyWatchNative;
+function natMsg(o){ try{ NAT.postMessage(JSON.stringify(o)); }catch(e){} }
+let GAMES = loadGames();
+let PLAYED = loadPlayed();
+let activeCats = new Set();
+let openId = null;
+let pendingScores = {}; // { gameTitle: {Gialla:0, Blu:0, Rossa:0, Verde:0} }
+let peopleFilter = 0;   // 0 = qualsiasi
+let timeFilter = 0;     // 0 = qualsiasi (minuti massimi disponibili)
+let etaFilter = new Set();
+let luogoFilter = new Set();
+
+function getPending(gid){
+  if(!pendingScores[gid]) pendingScores[gid] = {Gialla:0,Blu:0,Rossa:0,Verde:0};
+  return pendingScores[gid];
+}
+
+// estrae il primo e il secondo numero da un testo tipo "8-20" o "20-45 min"
+function parseNumRange(text){
+  const nums = (String(text).match(/\d+/g) || []).map(Number);
+  if(!nums.length) return {min:null, max:null};
+  return {min:nums[0], max: nums.length>1 ? nums[1] : nums[0]};
+}
+
+function uniqueValues(field){
+  const set = new Set();
+  GAMES.forEach(g=>{ if(g[field]) set.add(g[field]); });
+  return [...set].sort((a,b)=>a.localeCompare(b,'it'));
+}
+
+function catColor(c){ return getComputedStyle(document.documentElement).getPropertyValue('--cat-'+c) || '#999'; }
+
+function renderImageBlock(g, gid){
+  const urlImg = g['Immagine'] && String(g['Immagine']).trim();
+  const src = IMAGE_CACHE[imgKey(gid)] || urlImg || '';
+  if(src){
+    return `<div class="card-image-wrap">
+      <img class="card-image" src="${src}" alt="${gid}" loading="lazy">
+      <div class="image-controls">
+        <button class="image-btn changeImgBtn">📷 Cambia foto</button>
+        <button class="image-btn danger removeImgBtn">Rimuovi</button>
+      </div>
+    </div>`;
+  }
+  return `<button class="image-empty-btn addImgBtn">📷 Aggiungi una foto a questo gioco</button>`;
+}
+
+function renderChips(){
+  const el = document.getElementById('chips');
+  el.innerHTML = '';
+  CATS.forEach(c=>{
+    const b = document.createElement('button');
+    b.className = 'chip' + (activeCats.has(c.id) ? ' active' : '');
+    b.textContent = c.label;
+    b.style.borderColor = catColor(c.id).trim();
+    if(activeCats.has(c.id)) b.style.background = catColor(c.id).trim();
+    b.onclick = ()=>{
+      if(activeCats.has(c.id)) activeCats.delete(c.id); else activeCats.add(c.id);
+      render();
+    };
+    el.appendChild(b);
+  });
+}
+
+function renderFilterChips(field, containerId, activeSet){
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  uniqueValues(field).forEach(val=>{
+    const b = document.createElement('button');
+    b.className = 'filter-chip' + (activeSet.has(val) ? ' active' : '');
+    b.textContent = val;
+    b.onclick = ()=>{
+      if(activeSet.has(val)) activeSet.delete(val); else activeSet.add(val);
+      render();
+    };
+    el.appendChild(b);
+  });
+}
+
+function matches(g, q){
+  if(activeCats.size && !activeCats.has(g['Categoria'])) return false;
+  if(etaFilter.size && !etaFilter.has(g['Eta consigliata'])) return false;
+  if(luogoFilter.size && !luogoFilter.has(g['Luogo'])) return false;
+  if(peopleFilter > 0){
+    const r = parseNumRange(g['N. giocatori']);
+    if(r.min !== null && peopleFilter < r.min) return false;
+  }
+  if(timeFilter > 0){
+    const r = parseNumRange(g['Tempo stimato']);
+    if(r.min !== null && r.min > timeFilter) return false;
+  }
+  if(!q) return true;
+  q = q.toLowerCase();
+  const hay = (g['Titolo']+' '+g['Regole']+' '+g['Materiale']+' '+g['Sezione libro']).toLowerCase();
+  return hay.includes(q);
+}
+
+function highlight(text, q){
+  if(!q) return text;
+  const idx = text.toLowerCase().indexOf(q.toLowerCase());
+  if(idx === -1) return text;
+  return text.slice(0,idx) + '<mark>' + text.slice(idx, idx+q.length) + '</mark>' + text.slice(idx+q.length);
+}
+
+function render(){
+  renderChips();
+  renderFilterChips('Eta consigliata', 'etaChips', etaFilter);
+  renderFilterChips('Luogo', 'luogoChips', luogoFilter);
+  const q = document.getElementById('search').value.trim();
+  const list = document.getElementById('list');
+  const filtered = GAMES.filter(g=>matches(g,q));
+  document.getElementById('count').textContent = filtered.length + ' giochi trovati';
+  list.innerHTML = '';
+  if(!filtered.length){
+    list.innerHTML = '<div class="empty">Nessun gioco trovato.<br>Prova a cambiare filtro o cerca con un’altra parola.</div>';
+    return;
+  }
+  filtered.forEach((g, idx)=>{
+    const gid = g['Titolo'];
+    const card = document.createElement('div');
+    card.className = 'card' + (openId===gid ? ' open':'');
+    card.style.borderLeftColor = catColor(g['Categoria']).trim();
+    const played = !!PLAYED[gid];
+    card.innerHTML = `
+      <div class="card-head">
+        <div>
+          <div class="card-title">${played ? '✅ ' : ''}${highlight(g['Titolo'], q)}</div>
+          <div class="card-meta">
+            <span class="tag cat" style="background:${catColor(g['Categoria']).trim()}">${g['Categoria']}</span>
+            <span class="tag">${g['N. giocatori']}</span>
+            <span class="tag">${g['Tempo stimato']}</span>
+          </div>
+        </div>
+        <div class="chevron">▾</div>
+      </div>
+      <div class="card-body">
+        <div class="rules">${highlight(g['Regole'], q)}</div>
+        ${renderImageBlock(g, gid)}
+        <input type="file" accept="image/*" class="cardImgInput" style="display:none;">
+        <div class="info-grid">
+          <div><b>Età</b>${g['Eta consigliata']}</div>
+          <div><b>Luogo</b>${g['Luogo']}</div>
+          <div><b>Materiale</b>${g['Materiale']}</div>
+          <div><b>Sezione</b>${g['Sezione libro']}</div>
+        </div>
+        <label class="played-row">
+          <input type="checkbox" ${played?'checked':''} data-id="${gid}" class="playedCheck">
+          Segna come già fatto quest'anno
+        </label>
+        <div class="score-mini">
+          <div class="score-mini-label">Punti squadre per questo gioco</div>
+          <div class="score-mini-grid">
+            ${TEAMS.map(team=>`
+              <div class="score-mini-team">
+                <div class="score-dot" style="background:${teamColor(team)}"></div>
+                <span>${team}</span>
+                <button class="scoreMinus" data-team="${team}">−</button>
+                <input class="scoreVal" data-team="${team}" type="number" value="${getPending(gid)[team]}" inputmode="numeric">
+                <button class="scorePlus" data-team="${team}">+</button>
+              </div>
+            `).join('')}
+          </div>
+          <button class="score-save-btn saveScoreBtn">Salva punteggio per "${gid}"</button>
+          ${window.MyWatchNative ? `<button class="score-save-btn watchBtn" data-gioco="${gid.replace(/"/g,'&quot;')}" style="margin-top:8px;background:#2B2B2B">⌚ Segnapunti sull'orologio${gid===GIOCO_OROLOGIO?' (scelto)':''}</button>` : ''}
+        </div>
+      </div>
+    `;
+    card.querySelector('.card-head').onclick = ()=>{
+      openId = (openId===gid) ? null : gid;
+      render();
+      if(openId){
+        setTimeout(()=>card.scrollIntoView({behavior:'smooth', block:'nearest'}), 60);
+      }
+    };
+    const cb = card.querySelector('.playedCheck');
+    cb.onclick = (e)=>{ e.stopPropagation(); PLAYED[gid] = cb.checked; savePlayed(PLAYED); };
+
+    card.querySelectorAll('.scoreMinus').forEach(b=> b.onclick = (e)=>{
+      e.stopPropagation();
+      const team = b.dataset.team;
+      getPending(gid)[team]--;
+      const inp = card.querySelector(`.scoreVal[data-team="${team}"]`);
+      inp.value = getPending(gid)[team];
+    });
+    card.querySelectorAll('.scorePlus').forEach(b=> b.onclick = (e)=>{
+      e.stopPropagation();
+      const team = b.dataset.team;
+      getPending(gid)[team]++;
+      const inp = card.querySelector(`.scoreVal[data-team="${team}"]`);
+      inp.value = getPending(gid)[team];
+    });
+    card.querySelectorAll('.scoreVal').forEach(inp=>{
+      inp.onclick = (e)=> e.stopPropagation();
+      inp.onchange = (e)=>{
+        const team = inp.dataset.team;
+        getPending(gid)[team] = parseInt(inp.value,10) || 0;
+      };
+    });
+    const watchBtn = card.querySelector('.watchBtn');
+    if(watchBtn) watchBtn.onclick = (e)=>{
+      e.stopPropagation();
+      GIOCO_OROLOGIO = gid;
+      natMsg({cmd:'gioco', titolo: gid});
+      showToast('⌚ "' + gid + '" è pronto sull\'orologio');
+      render();
+    };
+    const saveBtn = card.querySelector('.saveScoreBtn');
+    saveBtn.onclick = (e)=>{
+      e.stopPropagation();
+      const p = getPending(gid);
+      const total = TEAMS.reduce((s,t)=>s+Math.abs(p[t]),0);
+      if(total === 0){ showToast('Inserisci almeno un punto prima di salvare'); return; }
+      SCORE_LOG.push({ game: gid, points: {...p}, ts: Date.now() });
+      saveScoreLog(SCORE_LOG);
+      pendingScores[gid] = {Gialla:0,Blu:0,Rossa:0,Verde:0};
+      showToast('🏆 Punti salvati per "' + gid + '"');
+      render();
+    };
+    const cardImgInput = card.querySelector('.cardImgInput');
+    const triggerPicker = (ev)=>{ ev.stopPropagation(); cardImgInput.click(); };
+    const addBtn = card.querySelector('.addImgBtn'); if(addBtn) addBtn.onclick = triggerPicker;
+    const changeBtn = card.querySelector('.changeImgBtn'); if(changeBtn) changeBtn.onclick = triggerPicker;
+    const removeBtn = card.querySelector('.removeImgBtn');
+    if(removeBtn) removeBtn.onclick = async (ev)=>{
+      ev.stopPropagation();
+      delete IMAGE_CACHE[imgKey(gid)];
+      try{ await deleteImageFromDB(imgKey(gid)); }catch(err){}
+      showToast('Immagine rimossa');
+      render();
+    };
+    cardImgInput.onclick = (ev)=> ev.stopPropagation();
+    cardImgInput.onchange = async (ev)=>{
+      const file = ev.target.files[0];
+      if(!file) return;
+      try{
+        const dataUrl = await resizeImageFile(file);
+        IMAGE_CACHE[imgKey(gid)] = dataUrl;
+        await saveImageToDB(imgKey(gid), dataUrl);
+        showToast('📷 Foto salvata per "' + gid + '"');
+        render();
+      }catch(err){ showToast('Non sono riuscito a leggere questa immagine'); }
+    };
+    list.appendChild(card);
+  });
+}
+
+function renderScores(){
+  const totals = scoreTotals();
+  const maxScore = Math.max(...TEAMS.map(t=>totals[t]));
+  const cardsEl = document.getElementById('scoreCards');
+  cardsEl.innerHTML = TEAMS.map(team=>`
+    <div class="score-card" style="background:${teamColor(team)}">
+      ${(totals[team]===maxScore && maxScore>0) ? '<div class="crown">👑</div>' : ''}
+      <div class="team-name">${team}</div>
+      <div class="team-total">${totals[team]}</div>
+    </div>
+  `).join('');
+
+  const logEl = document.getElementById('scoreLog');
+  if(!SCORE_LOG.length){
+    logEl.innerHTML = '<div class="score-log-empty">Nessun punteggio salvato ancora. Apri un gioco nella lista e usa "Salva punteggio".</div>';
+    return;
+  }
+  const sorted = [...SCORE_LOG].sort((a,b)=>b.ts-a.ts);
+  logEl.innerHTML = sorted.map(entry=>`
+    <div class="score-log-item" data-ts="${entry.ts}">
+      <div>
+        <div class="glabel">${entry.game}</div>
+        <div class="gpoints">
+          ${TEAMS.filter(t=>entry.points[t]).map(t=>`<span style="background:${teamColor(t)}">${t} ${entry.points[t]>0?'+':''}${entry.points[t]}</span>`).join('')}
+        </div>
+      </div>
+      <button class="gdel" data-ts="${entry.ts}">✕</button>
+    </div>
+  `).join('');
+  logEl.querySelectorAll('.gdel').forEach(b=>{
+    b.onclick = ()=>{
+      const ts = Number(b.dataset.ts);
+      SCORE_LOG = SCORE_LOG.filter(e=>e.ts!==ts);
+      saveScoreLog(SCORE_LOG);
+      renderScores();
+    };
+  });
+}
+
+document.getElementById('scoreBtn').onclick = ()=>{
+  document.getElementById('scoreScreen').classList.add('show');
+  document.getElementById('list').classList.add('hide');
+  document.querySelector('.toolbar').classList.add('hide');
+  renderScores();
+};
+document.getElementById('scoreBack').onclick = ()=>{
+  document.getElementById('scoreScreen').classList.remove('show');
+  document.getElementById('list').classList.remove('hide');
+  document.querySelector('.toolbar').classList.remove('hide');
+};
+let resetArmed = null;
+document.getElementById('resetScoresBtn').onclick = ()=>{
+  const btn = document.getElementById('resetScoresBtn');
+  if(!resetArmed){
+    btn.textContent = 'Tocca di nuovo per azzerare tutto';
+    btn.classList.add('confirming');
+    resetArmed = setTimeout(()=>{ resetArmed = null; btn.textContent = 'Azzera tutti i punteggi'; btn.classList.remove('confirming'); }, 4000);
+    return;
+  }
+  clearTimeout(resetArmed); resetArmed = null;
+  btn.textContent = 'Azzera tutti i punteggi'; btn.classList.remove('confirming');
+  SCORE_LOG = [];
+  saveScoreLog(SCORE_LOG);
+  renderScores();
+  showToast('Punteggi azzerati');
+};
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+document.getElementById('search').addEventListener('input', render);
+
+document.getElementById('filterToggle').onclick = ()=>{
+  document.getElementById('filterToggle').classList.toggle('open');
+  document.getElementById('filterPanel').classList.toggle('open');
+};
+
+document.getElementById('peopleRange').addEventListener('input', (e)=>{
+  peopleFilter = parseInt(e.target.value, 10) || 0;
+  document.getElementById('peopleVal').textContent = peopleFilter > 0 ? (peopleFilter + ' persone') : 'Qualsiasi';
+  render();
+});
+document.getElementById('timeRange').addEventListener('input', (e)=>{
+  timeFilter = parseInt(e.target.value, 10) || 0;
+  document.getElementById('timeVal').textContent = timeFilter > 0 ? ('max ' + timeFilter + ' min') : 'Qualsiasi';
+  render();
+});
+document.getElementById('filterReset').onclick = ()=>{
+  peopleFilter = 0; timeFilter = 0;
+  etaFilter.clear(); luogoFilter.clear();
+  document.getElementById('peopleRange').value = 0;
+  document.getElementById('timeRange').value = 0;
+  document.getElementById('peopleVal').textContent = 'Qualsiasi';
+  document.getElementById('timeVal').textContent = 'Qualsiasi';
+  render();
+  showToast('Filtri azzerati');
+};
+
+document.getElementById('randomBtn').onclick = ()=>{
+  const q = document.getElementById('search').value.trim();
+  const pool = GAMES.filter(g=>matches(g,q));
+  if(!pool.length){ showToast('Nessun gioco con questi filtri'); return; }
+  const pick = pool[Math.floor(Math.random()*pool.length)];
+  openId = pick['Titolo'];
+  render();
+  const idx = [...document.querySelectorAll('.card-title')].findIndex(el=>el.textContent.includes(pick['Titolo']));
+  document.querySelectorAll('.card')[idx]?.scrollIntoView({behavior:'smooth', block:'center'});
+  showToast('🎲 ' + pick['Titolo']);
+};
+
+document.getElementById('updateBtn').onclick = ()=>{
+  document.getElementById('modalBg').classList.add('show');
+};
+document.getElementById('closeModal').onclick = ()=>{
+  document.getElementById('modalBg').classList.remove('show');
+};
+
+function parseCSV(text){
+  // parser CSV semplice con supporto per virgolette e newline nei campi
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  for(let i=0;i<text.length;i++){
+    const c = text[i], n = text[i+1];
+    if(inQuotes){
+      if(c === '"' && n === '"'){ field += '"'; i++; }
+      else if(c === '"'){ inQuotes = false; }
+      else { field += c; }
+    } else {
+      if(c === '"'){ inQuotes = true; }
+      else if(c === ','){ row.push(field); field=''; }
+      else if(c === '\r'){ /* skip */ }
+      else if(c === '\n'){ row.push(field); rows.push(row); row=[]; field=''; }
+      else { field += c; }
+    }
+  }
+  if(field.length || row.length){ row.push(field); rows.push(row); }
+  return rows.filter(r => r.length>1 || (r[0] && r[0].trim() !== ''));
+}
+
+document.getElementById('fileInput').addEventListener('change', function(e){
+  const all = [...e.target.files];
+  const file = all.find(f=>/\.csv$/i.test(f.name) || f.type==='text/csv');
+  const extraImgs = all.filter(f=>f.type.startsWith('image/'));
+  e.target.value = '';
+  if(!file){ if(extraImgs.length) importImages(extraImgs); return; }
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    try{
+      const rows = parseCSV(ev.target.result);
+      const headers = rows[0].map(h=>h.trim());
+      const required = ['Titolo','Categoria','Sezione libro','Regole','N. giocatori','Tempo stimato','Eta consigliata','Luogo','Materiale'];
+      const missing = required.filter(h=>!headers.includes(h));
+      if(missing.length){
+        showToast('Colonne mancanti: ' + missing.join(', '));
+        return;
+      }
+      const newGames = rows.slice(1).map(r=>{
+        const obj = {};
+        headers.forEach((h,i)=> obj[h] = (r[i]||'').trim());
+        return obj;
+      }).filter(g=>g['Titolo']);
+      GAMES = newGames;
+      saveGames(GAMES);
+      PLAYED = {};
+      savePlayed(PLAYED);
+      activeCats.clear(); etaFilter.clear(); luogoFilter.clear();
+      peopleFilter = 0; timeFilter = 0;
+      document.getElementById('peopleRange').value = 0;
+      document.getElementById('timeRange').value = 0;
+      document.getElementById('peopleVal').textContent = 'Qualsiasi';
+      document.getElementById('timeVal').textContent = 'Qualsiasi';
+      document.getElementById('modalBg').classList.remove('show');
+      document.getElementById('subtitle').textContent = GAMES.length + ' giochi · aggiornato ' + store.get(LS_UPDATED_AT);
+      showToast('✅ Dati aggiornati: ' + GAMES.length + ' giochi');
+      render();
+      if(extraImgs.length) importImages(extraImgs);
+    }catch(err){
+      showToast('Errore nel file: controlla il formato CSV');
+    }
+  };
+  reader.readAsText(file, 'UTF-8');
+});
+
+const upd = store.get(LS_UPDATED_AT);
+if(upd){ document.getElementById('subtitle').textContent = GAMES.length + ' giochi · aggiornato ' + upd; }
+else { document.getElementById('subtitle').textContent = GAMES.length + ' giochi'; }
+
+async function importImages(files){
+  const resultBox = document.getElementById('imageMatchResult');
+  resultBox.style.display = 'block';
+  resultBox.textContent = 'Sto elaborando ' + files.length + ' immagini...';
+  const titleMap = {};
+  GAMES.forEach(g=> titleMap[imgKey(g['Titolo'])] = true);
+  let matched = 0; const unmatched = [];
+  for(const file of files){
+    const key = imgKey(file.name.replace(/\.[^/.]+$/, ''));
+    if(titleMap[key]){
+      try{
+        const dataUrl = await resizeImageFile(file);
+        IMAGE_CACHE[key] = dataUrl;
+        await saveImageToDB(key, dataUrl);
+        matched++;
+      }catch(err){ unmatched.push(file.name); }
+    } else { unmatched.push(file.name); }
+  }
+  resultBox.textContent = matched + ' immagini abbinate su ' + files.length + '.' +
+    (unmatched.length ? (' Nessun gioco con questo titolo: ' + unmatched.join(', ')) : '');
+  showToast('📷 ' + matched + ' immagini caricate');
+  render();
+}
+document.getElementById('imagesInput').addEventListener('change', function(e){
+  const files = [...e.target.files];
+  e.target.value = '';
+  if(files.length) importImages(files);
+});
+
+loadAllImagesFromDB().then(cache=>{ IMAGE_CACHE = cache; render(); }).catch(()=>{});
+
+
+// --- Collegamento con WatchP: i punti dell'orologio arrivano qui da soli ---
+if(NAT){
+  NAT.onmessage = (e)=>{
+    let m; try{ m = JSON.parse(e.data); }catch(_){ return; }
+    if(m.tipo !== 'partite') return;
+    if(m.gioco !== undefined) GIOCO_OROLOGIO = m.gioco;
+    const fatti = [];
+    (m.lista || []).forEach(p=>{
+      if(!SCORE_LOG.some(x=>x.ts===p.ts)){
+        const pts = {}; TEAMS.forEach(t=> pts[t] = Number((p.points||{})[t]) || 0);
+        SCORE_LOG.push({ game: p.game || 'Partita', points: pts, ts: p.ts, da: 'orologio' });
+        showToast('⌚ Punti dall\'orologio: ' + (p.game || 'Partita'));
+      }
+      fatti.push(p.ts);
+    });
+    if(fatti.length){
+      saveScoreLog(SCORE_LOG);
+      natMsg({cmd:'partiteOk', ts: fatti});
+      if(document.getElementById('scoreScreen').classList.contains('show')) renderScores();
+    }
+  };
+  const chiedi = ()=> natMsg({cmd:'partite'});
+  chiedi(); setInterval(chiedi, 3000);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) chiedi(); });
+}
+render();
+</script>
+
+</body></html>

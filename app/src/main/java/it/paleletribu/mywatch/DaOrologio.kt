@@ -27,6 +27,9 @@ class DaOrologio : WearableListenerService() {
                     OrologioDati.salva(this, j.getLong("t"), j.getLong("passi"), j.optInt("bpm", 0))
                 }
                 "/peso" -> rispondiPeso(e.sourceNodeId)
+                "/gioco" -> Wearable.getMessageClient(this).sendMessage(e.sourceNodeId, "/gioco_ris",
+                    JSONObject().put("gioco", Partite.gioco(this)).toString().toByteArray())
+                "/partita" -> Partite.aggiungi(this, JSONObject(String(e.data)))
                 "/sveglia_attiva" -> {
                     val v = String(e.data).split(":")
                     Sveglie.trova(this, v[0].toInt())?.let {
