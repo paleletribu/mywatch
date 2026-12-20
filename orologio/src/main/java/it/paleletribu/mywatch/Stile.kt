@@ -35,14 +35,26 @@ object Stile {
         }
 
     // Cambia l'aspetto di un pulsante già creato (es. «Ferma» in rosso)
-    fun colora(c: Context, b: Button, testo: String, riempimento: Int, scuro: Boolean) {
+    fun colora(c: Context, b: Button, testo: String, riempimento: Int, scuro: Boolean, tondo: Boolean = false) {
         b.text = testo
         b.setTextColor(if (scuro) Color.parseColor("#00231C") else Color.WHITE)
         b.background = GradientDrawable().apply {
-            cornerRadius = dp(c, 26).toFloat()
+            if (tondo) shape = GradientDrawable.OVAL else cornerRadius = dp(c, 26).toFloat()
             setColor(riempimento)
+            if (!scuro) setStroke(dp(c, 1), Color.parseColor("#5527D3B0"))
         }
     }
+
+    // Pulsante tondo con solo l'icona (vista «Icone»)
+    fun icona(c: Context, simbolo: String, primario: Boolean, azione: () -> Unit): Button =
+        Button(c).apply {
+            isAllCaps = false; textSize = 26f; setPadding(0, 0, 0, 0)
+            colora(c, this, simbolo, if (primario) VERDE else CARTA, primario, tondo = true)
+            stateListAnimator = null
+            layoutParams = LinearLayout.LayoutParams(dp(c, 64), dp(c, 64))
+                .apply { setMargins(dp(c, 6), dp(c, 6), dp(c, 6), dp(c, 6)) }
+            setOnClickListener { azione() }
+        }
 
     fun titolo(c: Context, testo: String) = TextView(c).apply {
         text = testo; setTextColor(VERDE); textSize = 18f

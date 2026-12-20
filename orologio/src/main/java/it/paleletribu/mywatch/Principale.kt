@@ -26,10 +26,75 @@ class Principale : Activity() {
     private fun mostraTrova(attivo: Boolean) {
         cercando = attivo
         ritardo.removeCallbacks(scaduto)
-        if (attivo) {
-            Stile.colora(this, tastoTrova, "Ferma", Color.parseColor("#FF4D4D"), true)
-            ritardo.postDelayed(scaduto, 2 * 60 * 1000L)   // se il telefono si ferma da solo
-        } else Stile.colora(this, tastoTrova, "Trova telefono", Stile.VERDE, true)
+        if (attivo) ritardo.postDelayed(scaduto, 2 * 60 * 1000L)   // se il telefono si ferma da solo
+        if (!::tastoTrova.isInitialized) return
+        val rosso = Color.parseColor("#FF4D4D")
+        if (icone) {
+            if (attivo) Stile.colora(this, tastoTrova, "⏹", rosso, true, tondo = true)
+            else Stile.colora(this, tastoTrova, "📍", Stile.VERDE, true, tondo = true)
+        } else {
+            if (attivo) Stile.colora(this, tastoTrova, "Ferma", rosso, true)
+            else Stile.colora(this, tastoTrova, "Trova telefono", Stile.VERDE, true)
+        }
+    }
+
+    private var icone = false
+    private lateinit var colonna: LinearLayout
+
+    private fun vista(a: Boolean) {
+        icone = a
+        getSharedPreferences("watchp", MODE_PRIVATE).edit().putBoolean("icone", a).apply()
+        costruisci()
+    }
+
+    private fun costruisci() {
+        val c = this
+        colonna.removeAllViews()
+        colonna.addView(Stile.titolo(this, "WatchP"))
+        data class Voce(val icona: String, val testo: String, val primario: Boolean = false, val azione: () -> Unit)
+        val trova = {
+            sicuro {
+                if (!cercando) {
+                    stato.text = "Cerco il telefono…"
+                    Collegamento.invia(c) { stato.text = it }
+                    mostraTrova(true)
+                } else {
+                    Collegamento.manda(c, "/ferma", "") { stato.text = "Fermato" }
+                    mostraTrova(false)
+                }
+            }
+        }
+        val voci = listOf(
+            Voce("📍", "Trova telefono", true) { trova() },
+            Voce("⏰", "Sveglie") { sicuro { startActivity(Intent(c, SveglieOrologio::class.java)) } },
+            Voce("📱", "Telefoni visti") { sicuro { Collegamento.vedi(c) { stato.text = it } } },
+            Voce("🧹", "Chiudi app in background") { sicuro { stato.text = "Chiudo…"; Pulizia.chiudi(c) { stato.text = it } } },
+            Voce("🔋", "Risparmio batteria") { sicuro { Pulizia.risparmio(c) { stato.text = it } } },
+            Voce("⬆", "Aggiorna app") { sicuro { Aggiornamento.avvia(c) } },
+            Voce(if (icone) "Aa" else "🔣", if (icone) "Mostra testi" else "Mostra icone") { vista(!icone) },
+        )
+        if (!icone) {
+            for ((i, v) in voci.withIndex()) {
+                val t = Stile.tasto(this, v.testo, primario = v.primario, azione = v.azione)
+                if (i == 0) { tastoTrova = t }
+                colonna.addView(t)
+            }
+        } else {
+            var riga: LinearLayout? = null
+            for ((i, v) in voci.withIndex()) {
+                if (i % 2 == 0) {
+                    riga = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+                    colonna.addView(riga)
+                }
+                val t = Stile.icona(this, v.icona, v.primario, v.azione)
+                t.setOnLongClickListener { stato.text = v.testo; true }
+                t.contentDescription = v.testo
+                if (i == 0) { tastoTrova = t }
+                riga!!.addView(t)
+            }
+        }
+        mostraTrova(cercando)
+        colonna.addView(stato)
     }
 
     override fun onGenericMotionEvent(e: android.view.MotionEvent): Boolean =
@@ -42,46 +107,17 @@ class Principale : Activity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         val c = this
-        val col = LinearLayout(this).apply {
+        icone = getSharedPreferences("watchp", MODE_PRIVATE).getBoolean("icone", false)
+        colonna = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setBackgroundColor(Color.BLACK)
             setPadding(Stile.dp(c, 22), Stile.dp(c, 40), Stile.dp(c, 22), Stile.dp(c, 56))
         }
-        stato = Stile.nota(this, "Mk 46")
+        stato = Stile.nota(this, "Mk 47")
         cerchio = Cerchio(this).apply { visibility = View.GONE }
-
-        col.addView(Stile.titolo(this, "WatchP"))
-        tastoTrova = Stile.tasto(this, "Trova telefono", primario = true) {
-            sicuro {
-                if (!cercando) {
-                    stato.text = "Cerco il telefono…"
-                    Collegamento.invia(c) { stato.text = it }
-                    mostraTrova(true)
-                } else {
-                    Collegamento.manda(c, "/ferma", "") { stato.text = "Fermato" }
-                    mostraTrova(false)
-                }
-            }
-        }
-        col.addView(tastoTrova)
-        col.addView(Stile.tasto(this, "Sveglie") {
-            sicuro { startActivity(Intent(c, SveglieOrologio::class.java)) }
-        })
-        col.addView(Stile.tasto(this, "Telefoni visti") {
-            sicuro { Collegamento.vedi(c) { stato.text = it } }
-        })
-        col.addView(Stile.tasto(this, "Chiudi app in background") {
-            sicuro { stato.text = "Chiudo…"; Pulizia.chiudi(c) { stato.text = it } }
-        })
-        col.addView(Stile.tasto(this, "Risparmio batteria") {
-            sicuro { Pulizia.risparmio(c) { stato.text = it } }
-        })
-        col.addView(Stile.tasto(this, "Aggiorna app") {
-            sicuro { Aggiornamento.avvia(c) }
-        })
-        col.addView(stato)
-        scroll = ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(col); requestFocus() }
+        costruisci()
+        scroll = ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(colonna); requestFocus() }
         setContentView(scroll)
         // Barra di avanzamento sul bordo dell'orologio, sopra a tutto
         addContentView(cerchio, ViewGroup.LayoutParams(
