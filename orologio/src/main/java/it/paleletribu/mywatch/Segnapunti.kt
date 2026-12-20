@@ -1,11 +1,17 @@
 package it.paleletribu.mywatch
 
 import android.app.Activity
+import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
 import android.os.Bundle
 import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -14,23 +20,101 @@ import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
 import org.json.JSONObject
 
-// Segnapunti per quattro squadre: tocchi le squadre nell'ordine di arrivo e prendono i punti
-// del 1°, 2°, 3°, 4° posto (scelti qui). Il gioco si sceglie in Giocatorio sul telefono.
+// Quadrante diviso in quattro spicchi (le quattro squadre) con un cerchietto al centro.
+// Spicchio: tocca per dargli il posto successivo (1°, 2°…), tieni premuto per toglierlo.
+// Centro: un tocco manda i punti al telefono, tenuto premuto apre la scelta dei punti per posto.
 class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
     private val squadre = listOf("Gialla", "Blu", "Rossa", "Verde")
     private val colori = listOf("#D9A62B", "#2E6F8E", "#B23A3A", "#3E7C6B").map { Color.parseColor(it) }
     private var punti = intArrayOf(10, 7, 5, 3)
-    private val ordine = mutableListOf<Int>()          // indici delle squadre, dal 1° in giù
+    private val ordine = mutableListOf<Int>()
     private var gioco = ""
     private lateinit var stato: TextView
-    private lateinit var titoloGioco: TextView
+    private lateinit var vista: Quadrante
+    private var menu: ScrollView? = null
     private val valori = arrayOfNulls<TextView>(4)
-    private val bottoni = arrayOfNulls<Button>(4)
-    private var salva: Button? = null
-    private var scroll: ScrollView? = null
 
-    override fun onGenericMotionEvent(e: android.view.MotionEvent): Boolean =
-        Rotella.scorri(e, scroll) || super.onGenericMotionEvent(e)
+    // Spicchi: 0 alto-sinistra, 1 alto-destra, 2 basso-destra, 3 basso-sinistra
+    inner class Quadrante(c: Context) : View(c) {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        private var x0 = 0f; private var y0 = 0f; private var t0 = 0L
+        private var lungo = false; private var attivo = false
+        private val longa = Runnable { lungo = true; premuto(x0, y0, true) }
+
+        private fun centro() = minOf(width, height) * 0.19f
+        private fun spicchio(x: Float, y: Float) =
+            if (x < width / 2f) (if (y < height / 2f) 0 else 3) else (if (y < height / 2f) 1 else 2)
+        private fun nelCentro(x: Float, y: Float): Boolean {
+            val dx = x - width / 2f; val dy = y - height / 2f
+            return dx * dx + dy * dy <= centro() * centro()
+        }
+
+        override fun onTouchEvent(e: MotionEvent): Boolean {
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { x0 = e.x; y0 = e.y; lungo = false; attivo = true; postDelayed(longa, 550) }
+                MotionEvent.ACTION_MOVE -> if (attivo && (Math.abs(e.x - x0) > 40 || Math.abs(e.y - y0) > 40)) {
+                    removeCallbacks(longa); attivo = false
+                }
+                MotionEvent.ACTION_UP -> { removeCallbacks(longa); if (attivo && !lungo) premuto(e.x, e.y, false); attivo = false }
+                MotionEvent.ACTION_CANCEL -> { removeCallbacks(longa); attivo = false }
+            }
+            return true
+        }
+
+        override fun onDraw(cv: Canvas) {
+            val w = width.toFloat(); val h = height.toFloat()
+            val r = RectF(0f, 0f, w, h)
+            val inizio = floatArrayOf(180f, 270f, 0f, 90f)
+            for (i in 0..3) {
+                val pos = ordine.indexOf(i)
+                p.style = Paint.Style.FILL
+                p.color = colori[i]; p.alpha = if (pos < 0) 130 else 255
+                cv.drawArc(r, inizio[i], 90f, true, p)
+            }
+            // linee di separazione
+            p.color = Color.BLACK; p.alpha = 255; p.strokeWidth = 5f; p.style = Paint.Style.STROKE
+            cv.drawLine(w / 2, 0f, w / 2, h, p); cv.drawLine(0f, h / 2, w, h / 2, p)
+            // testi negli spicchi
+            p.style = Paint.Style.FILL; p.textAlign = Paint.Align.CENTER; p.color = Color.WHITE
+            val cx = floatArrayOf(w * 0.30f, w * 0.70f, w * 0.70f, w * 0.30f)
+            val cy = floatArrayOf(h * 0.30f, h * 0.30f, h * 0.70f, h * 0.70f)
+            for (i in 0..3) {
+                val pos = ordine.indexOf(i)
+                p.typeface = android.graphics.Typeface.DEFAULT_BOLD
+                if (pos < 0) {
+                    p.textSize = w * 0.075f; cv.drawText(squadre[i], cx[i], cy[i] + p.textSize / 3, p)
+                } else {
+                    p.textSize = w * 0.13f; cv.drawText("${pos + 1}°", cx[i], cy[i], p)
+                    p.textSize = w * 0.085f; cv.drawText("+${punti[pos]}", cx[i], cy[i] + w * 0.10f, p)
+                }
+            }
+            // gioco in alto
+            p.textSize = w * 0.05f; p.color = Color.WHITE; p.typeface = android.graphics.Typeface.DEFAULT
+            val nome = if (gioco.isEmpty()) "Nessun gioco scelto" else if (gioco.length > 22) gioco.take(21) + "…" else gioco
+            cv.drawText(nome, w / 2, h * 0.075f, p)
+            // cerchietto centrale
+            p.color = Color.parseColor("#10151C"); cv.drawCircle(w / 2, h / 2, centro(), p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = 5f; p.color = Stile.VERDE
+            cv.drawCircle(w / 2, h / 2, centro(), p)
+            p.style = Paint.Style.FILL; p.color = if (ordine.isEmpty()) Stile.GRIGIO else Stile.VERDE
+            p.textSize = w * 0.075f; p.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            cv.drawText(if (ordine.isEmpty()) "⋯" else "Invia", w / 2, h / 2 + p.textSize / 3, p)
+        }
+    }
+
+    private fun premuto(x: Float, y: Float, lungo: Boolean) {
+        val w = vista.width.toFloat(); val h = vista.height.toFloat()
+        val dx = x - w / 2; val dy = y - h / 2
+        val centro = minOf(w, h) * 0.19f
+        if (dx * dx + dy * dy <= centro * centro) {
+            if (lungo) apriMenu() else invia()
+            return
+        }
+        val s = if (x < w / 2) (if (y < h / 2) 0 else 3) else (if (y < h / 2) 1 else 2)
+        if (lungo) { ordine.remove(s); vista.invalidate(); return }
+        if (s in ordine) { stato.text = squadre[s] + " ha già il suo posto. Tieni premuto per toglierla"; return }
+        ordine.add(s); vista.invalidate()
+    }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -39,78 +123,59 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             getSharedPreferences("watchp", MODE_PRIVATE).getString("punti", null)?.split(",")
                 ?.map { it.trim().toInt() }?.takeIf { it.size == 4 }?.let { punti = it.toIntArray() }
         } catch (_: Throwable) { }
+        val radice = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        vista = Quadrante(this)
+        radice.addView(vista, FrameLayout.LayoutParams(-1, -1))
+
+        // Scelta dei punti per posto (si apre tenendo premuto il centro)
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(Stile.dp(c, 18), Stile.dp(c, 40), Stile.dp(c, 18), Stile.dp(c, 56))
+            setPadding(Stile.dp(c, 30), Stile.dp(c, 36), Stile.dp(c, 30), Stile.dp(c, 44))
         }
-        col.addView(Stile.titolo(this, "Segnapunti"))
-        titoloGioco = Stile.nota(this, "Chiedo il gioco al telefono…")
-        col.addView(titoloGioco)
-        col.addView(Stile.nota(this, "Punti per posto"))
+        col.addView(Stile.titolo(this, "Punti per posto"))
         for (i in 0..3) {
             val riga = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
             val meno = piccolo("−") { cambia(i, -1) }
             val v = TextView(this).apply {
                 setTextColor(Color.WHITE); textSize = 16f; gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(Stile.dp(c, 96), ViewGroup.LayoutParams.WRAP_CONTENT)
+                layoutParams = LinearLayout.LayoutParams(Stile.dp(c, 70), ViewGroup.LayoutParams.WRAP_CONTENT)
             }
             valori[i] = v
-            val piu = piccolo("+") { cambia(i, +1) }
-            riga.addView(meno); riga.addView(v); riga.addView(piu)
+            riga.addView(meno); riga.addView(v); riga.addView(piccolo("+") { cambia(i, +1) })
             col.addView(riga)
         }
-        col.addView(Stile.nota(this, "Tocca le squadre nell'ordine di arrivo"))
-        for (i in 0..3) {
-            val bt = Stile.tasto(this, squadre[i]) { tocca(i) }
-            bottoni[i] = bt
-            col.addView(bt)
+        col.addView(Stile.tasto(this, "Fatto", true) { menu?.visibility = View.GONE })
+        menu = ScrollView(this).apply {
+            setBackgroundColor(Color.parseColor("#F2000000")); visibility = View.GONE; addView(col)
         }
-        col.addView(Stile.tasto(this, "Annulla l'ultima") { annulla() })
-        salva = Stile.tasto(this, "Salva sul telefono", true) { invia() }
-        col.addView(salva)
-        scroll = ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(col); requestFocus() }
-        setContentView(scroll)
+        radice.addView(menu, FrameLayout.LayoutParams(-1, -1))
+        setContentView(radice)
         stato = Stile.banner(this)
-        aggiorna()
+        aggiornaMenu()
+        stato.text = "Tocca gli spicchi nell'ordine di arrivo. Centro: tocco = invia, tieni premuto = punti"
     }
 
-    private fun piccolo(t: String, az: () -> Unit): Button = Stile.tasto(this, t, false, az).apply {
+    override fun onGenericMotionEvent(e: MotionEvent): Boolean =
+        Rotella.scorri(e, menu) || super.onGenericMotionEvent(e)
+
+    private fun piccolo(t: String, az: () -> Unit) = Stile.tasto(this, t, false, az).apply {
         textSize = 18f
-        layoutParams = LinearLayout.LayoutParams(Stile.dp(this@Segnapunti, 52), Stile.dp(this@Segnapunti, 40))
+        layoutParams = LinearLayout.LayoutParams(Stile.dp(this@Segnapunti, 48), Stile.dp(this@Segnapunti, 38))
             .apply { setMargins(4, 2, 4, 2) }
     }
+
+    private fun apriMenu() { aggiornaMenu(); menu?.visibility = View.VISIBLE; menu?.scrollTo(0, 0) }
 
     private fun cambia(i: Int, d: Int) {
         punti[i] = (punti[i] + d).coerceIn(0, 999)
         getSharedPreferences("watchp", MODE_PRIVATE).edit().putString("punti", punti.joinToString(",")).apply()
-        aggiorna()
+        aggiornaMenu(); vista.invalidate()
     }
 
-    private fun tocca(s: Int) {
-        if (s in ordine) { stato.text = squadre[s] + " ha già il suo posto"; return }
-        ordine.add(s); aggiorna()
-    }
-
-    private fun annulla() { if (ordine.isNotEmpty()) { ordine.removeAt(ordine.size - 1); aggiorna() } }
-
-    private fun aggiorna() {
-        for (i in 0..3) valori[i]?.text = "${i + 1}°  ${punti[i]}"
-        for (s in 0..3) {
-            val pos = ordine.indexOf(s)
-            Stile.colora(this, bottoni[s]!!,
-                if (pos < 0) squadre[s] else "${pos + 1}° ${squadre[s]}  +${punti[pos]}",
-                if (pos < 0) Stile.CARTA else colori[s], false)
-            if (pos < 0) bottoni[s]!!.background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = Stile.dp(this@Segnapunti, 26).toFloat()
-                setColor(Stile.CARTA); setStroke(Stile.dp(this@Segnapunti, 3), colori[s])
-            }
-        }
-        salva?.isEnabled = ordine.isNotEmpty()
-        salva?.alpha = if (ordine.isNotEmpty()) 1f else 0.4f
-    }
+    private fun aggiornaMenu() { for (i in 0..3) valori[i]?.text = "${i + 1}°  ${punti[i]}" }
 
     private fun invia() {
-        if (ordine.isEmpty()) return
+        if (ordine.isEmpty()) { stato.text = "Prima tocca gli spicchi nell'ordine di arrivo"; return }
         val p = JSONObject()
         for (s in 0..3) { val pos = ordine.indexOf(s); p.put(squadre[s], if (pos < 0) 0 else punti[pos]) }
         val m = JSONObject().put("game", if (gioco.isEmpty()) "Partita" else gioco)
@@ -119,11 +184,15 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
         try {
             Collegamento.manda(this, "/partita", m.toString()) { r ->
                 runOnUiThread {
-                    if (r == "Inviato") { ordine.clear(); aggiorna(); stato.text = "Punti salvati sul telefono" }
+                    if (r == "Inviato") { ordine.clear(); vista.invalidate(); stato.text = "Punti salvati sul telefono" }
                     else stato.text = r
                 }
             }
         } catch (e: Throwable) { stato.text = "Errore: ${e.message}" }
+    }
+
+    override fun onBackPressed() {
+        if (menu?.visibility == View.VISIBLE) menu?.visibility = View.GONE else super.onBackPressed()
     }
 
     override fun onResume() {
@@ -142,9 +211,6 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
     override fun onMessageReceived(e: MessageEvent) {
         if (e.path != "/gioco_ris") return
         val t = try { JSONObject(String(e.data)).optString("gioco") } catch (_: Throwable) { "" }
-        runOnUiThread {
-            gioco = t
-            titoloGioco.text = if (t.isEmpty()) "Nessun gioco scelto: sceglilo in Giocatorio sul telefono" else t
-        }
+        runOnUiThread { gioco = t; vista.invalidate() }
     }
 }
