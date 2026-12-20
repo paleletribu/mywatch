@@ -33,6 +33,79 @@ const CORPO = [
   ['punteggio','Punteggio corpo',''], ['altezza','Altezza','cm']];
 const COLORI = ['#fb7185','#a78bfa','#2dd4bf','#fbbf24','#34d399','#f472b6','#60a5fa'];
 
+
+// --- Rapporto del corpo (fasce di giudizio come nelle app delle bilance) ---
+const BLU = '#60a5fa', VERDE = '#34d399', GIALLO = '#fbbf24', ARANCIO = '#fb923c', ROSSO = '#f87171';
+function barra(v, bordi, nomi, colori, min, max) {
+  const n = nomi.length, lim = [min, ...bordi, max];
+  let i = bordi.findIndex(b => v < b); if (i < 0) i = n - 1;
+  const fr = Math.max(0, Math.min(1, (v - lim[i]) / ((lim[i + 1] - lim[i]) || 1)));
+  const pos = (i + fr) / n * 100;
+  return `<div class="fascia"><div class="seg">${colori.map(c => `<i style="background:${c}"></i>`).join('')}` +
+    `<b style="left:${pos}%"></b></div><div class="nomi">${nomi.map(t => `<span>${t}</span>`).join('')}</div>` +
+    `<div class="soglie">${bordi.map((b, j) => `<span style="left:${(j + 1) / n * 100}%">${num(b, b % 1 ? 1 : 0)}</span>`).join('')}</div></div>`;
+}
+function voceRapporto(titolo, valore, nome, colore, fascia, riga) {
+  return `<div class="scheda voce"><div class="riga"><b>${titolo}</b><span><b>${valore}</b>` +
+    (nome ? ` · <span style="color:${colore}">${nome}</span>` : '') + `</span></div>` +
+    (fascia || '') + (riga ? `<div class="etichetta">${riga}</div>` : '') + '</div>';
+}
+function rapportoHtml(serie, pesoUlt) {
+  const ult = k => { const a = serie(k); return a.length ? a[a.length - 1] : null; };
+  const g = ult('grasso');
+  if (!g) return '';
+  const quando = g.data, ag = k => { const a = serie(k).find(m => m.data === quando); return a ? a.valore : null; };
+  const pr = dati.profilo, m = !pr || pr.sesso === 'm';
+  const h = pr ? pr.altezza : null;
+  const out = [];
+  const classifica = (v, bordi, nomi, colori) => { let i = bordi.findIndex(b => v < b); if (i < 0) i = nomi.length - 1; return [nomi[i], colori[i]]; };
+  const fascia = (titolo, v, u, bordi, nomi, colori, min, max, dec = 1) => {
+    const [n, c] = classifica(v, bordi, nomi, colori);
+    const normale = nomi.indexOf('Normale');
+    let riga = '';
+    if (normale >= 0) {
+      const a = normale === 0 ? null : bordi[normale - 1], b = normale >= bordi.length ? null : bordi[normale];
+      riga = 'Intervallo normale: ' + (a == null ? 'fino a ' + num(b, dec) : b == null ? 'da ' + num(a, dec) : num(a, dec) + ' – ' + num(b, dec)) + (u ? ' ' + u : '');
+    }
+    out.push(voceRapporto(titolo, num(v, dec) + (u ? ' ' + u : ''), n, c, barra(v, bordi, nomi, colori, min, max), riga));
+  };
+  const bmi = ag('bmi'); if (bmi != null) fascia('IMC', bmi, '', [18.5, 25, 30], ['Basso', 'Normale', 'Alto', 'Molto alto'], [BLU, VERDE, ARANCIO, ROSSO], 10, 45);
+  fascia('Massa grassa', g.valore, '%', m ? [12, 18, 23, 28] : [20, 28, 33, 38],
+    ['Molto basso', 'Basso', 'Normale', 'Aumentato', 'Alto'], [BLU, '#38bdf8', VERDE, ARANCIO, ROSSO], 3, m ? 45 : 55);
+  const ac = ag('acquaPerc'); if (ac != null) fascia('Acqua', ac, '%', [55, 65.1], ['Insufficiente', 'Normale', 'Buono'], [ROSSO, VERDE, BLU], 35, 75);
+  const pt = ag('proteinePerc'); if (pt != null) fascia('Proteine', pt, '%', [16, 18], ['Insufficiente', 'Normale', 'Buono'], [ROSSO, VERDE, BLU], 5, 25);
+  const vi = ag('viscerale'); if (vi != null) fascia('Grasso viscerale', vi, '', [10, 15], ['Normale', 'Alto', 'Molto alto'], [VERDE, ARANCIO, ROSSO], 1, 30, 0);
+  const bm = ag('metabolismo'); if (bm != null) out.push(voceRapporto('Metabolismo basale', num(bm, 0) + ' kcal'));
+  const mk = ag('muscoliKg'); if (mk != null) out.push(voceRapporto('Muscoli', num(mk, 1) + ' kg'));
+  const ok = ag('ossaKg'); if (ok != null) out.push(voceRapporto('Massa ossea', num(ok, 1) + ' kg'));
+  const ec = ag('etaCorpo');
+  if (ec != null) {
+    const d = pr ? ec - pr.eta : null;
+    out.push(voceRapporto('Età del corpo', num(ec, 0) + ' anni', d == null ? '' : d > 0 ? 'Superiore all\'età reale' : d < 0 ? 'Inferiore all\'età reale' : 'Pari all\'età reale',
+      d == null ? '' : d > 0 ? ARANCIO : VERDE, '', d == null ? '' : 'Età reale ' + pr.eta + ' anni (differenza ' + (d > 0 ? '+' : '') + d + ')'));
+  }
+  if (h) {
+    const ideale = m ? (h - 80) * 0.7 : (h - 70) * 0.6, q = (h / 100) ** 2;
+    const pe = pesoUlt != null ? pesoUlt : null;
+    out.push(voceRapporto('Peso ideale', num(ideale, 1) + ' kg', pe == null ? '' : classifica(pe, [18.5 * q, 25 * q, 30 * q], ['Sottopeso', 'Bilanciato', 'Sovrappeso', 'Obeso'], [BLU, VERDE, ARANCIO, ROSSO])[0],
+      pe == null ? '' : classifica(pe, [18.5 * q, 25 * q, 30 * q], ['Sottopeso', 'Bilanciato', 'Sovrappeso', 'Obeso'], [BLU, VERDE, ARANCIO, ROSSO])[1],
+      pe == null ? '' : barra(pe, [18.5 * q, 25 * q, 30 * q], ['Sottopeso', 'Bilanciato', 'Sovrappeso', 'Obeso'], [BLU, VERDE, ARANCIO, ROSSO], 30, 130)));
+  }
+  const sc = ag('punteggio'); if (sc != null) out.unshift(voceRapporto('Punteggio del corpo', num(sc, 0)));
+  const dabil = (serie('grasso').find(x => x.data === quando) || {}).fonte === 'bilancia';
+  return `<h3 class="titolo-rapporto">Rapporto del corpo · ${giorno(quando)}</h3>` + out.join('') +
+    (dabil ? '<p class="etichetta">Valori calcolati dall\'impedenza della bilancia con formule aperte: sono stime e possono differire di poco da Zepp. Il punteggio del corpo di Zepp non si può calcolare.</p>' : '') + '<br>';
+}
+function formProfilo() {
+  const p = dati.profilo || {};
+  return `<details class="scheda" ${dati.profilo ? '' : 'open'}><summary><b>Profilo per la bilancia</b></summary>` +
+    '<p class="etichetta">Servono altezza, data di nascita e sesso per calcolare grasso, acqua, muscoli e il resto dalla bilancia. Restano solo su questo telefono.</p>' +
+    `<input id="pAltezza" type="number" inputmode="decimal" placeholder="Altezza in cm" value="${p.altezza || ''}">` +
+    `<input id="pNascita" type="date" value="${p.nascita || ''}">` +
+    `<select id="pSesso"><option value="m" ${p.sesso !== 'f' ? 'selected' : ''}>Uomo</option><option value="f" ${p.sesso === 'f' ? 'selected' : ''}>Donna</option></select>` +
+    '<p><button id="pSalva">Salva profilo</button></p></details>';
+}
+
 let grafici = 0;
 function grafico(titolo, punti, colore = '#2dd4bf') {
   if (punti.length < 2) return `<div class="scheda"><div class="etichetta">${titolo}</div>Servono almeno due valori.</div>`;
@@ -253,7 +326,7 @@ function disegna() {
       c.innerHTML = !ultimo ? '<div class="scheda">Nessuna pesata trovata.</div>' :
         '<div class="griglia">' + scheda('Ultima pesata', num(ultimo.valore, 1) + ' <small>kg</small>', '⚖️', 'i-peso') +
         scheda('Differenza', prima ? (ultimo.valore > prima.valore ? '+' : '') + num(ultimo.valore - prima.valore, 1) + ' <small>kg</small>' : '—', '📉', 'i-cuore') +
-        attive.map(cartaCorpo).join('') + '</div><br>' +
+        attive.map(cartaCorpo).join('') + '</div><br>' + rapportoHtml(serie, ultimo.valore) + formProfilo() + '<br>' +
         grafico('Storico (kg)', pesi.map(p => p.valore), '#38bdf8') +
         attive.filter(([k]) => serie(k).length > 1).map(([k, n, u], i) =>
           grafico(n + (u ? ' (' + u + ')' : ''), serie(k).map(m => m.valore), COLORI[i % COLORI.length])).join('') +
@@ -262,6 +335,12 @@ function disegna() {
           return `<div class="riga"><span>${giorno(p.data)}</span><b>${num(p.valore, 1)} kg</b></div>` +
             (det ? `<div class="etichetta">${det}</div>` : '');
         }).join('') + (pesi.length > 100 ? `<p class="etichetta">Ultime 100 di ${pesi.length} pesate (il grafico le mostra tutte)</p>` : '') + '</div>';
+      const ps = $('pSalva');
+      if (ps) ps.onclick = () => {
+        const a = parseFloat($('pAltezza').value), n = $('pNascita').value;
+        if (!(a >= 100 && a <= 230) || !n) { alert('Scrivi altezza (in cm) e data di nascita'); return; }
+        manda({cmd: 'profilo', altezza: a, nascita: n, sesso: $('pSesso').value});
+      };
     } else {
       const dal = ambito ? new Date(new Date(dati.oggi).getTime() - (ambito - 1) * 864e5).toISOString().slice(0, 10) : '';
       const giorniAmbito = dati.giorni.filter(g => g.data >= dal);

@@ -154,6 +154,12 @@ class MainActivity : ComponentActivity() {
         // Giocatorio e segnapunti dell'orologio
         when (m.optString("cmd")) {
             "gioco" -> { Partite.impostaGioco(this, m.optString("titolo")); return }
+            "profilo" -> {
+                try {
+                    Profilo.salva(this, m.getDouble("altezza"), m.getString("nascita"), m.optString("sesso", "m") == "m")
+                } catch (_: Throwable) { }
+                invia(); return
+            }
             "online" -> { Partite.impostaOnline(this, m.optString("url"), m.optString("chiave")); Partite.inviaCoda(this); return }
             "partiteOk" -> {
                 val a = m.optJSONArray("ts") ?: return

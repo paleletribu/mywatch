@@ -109,6 +109,24 @@ object Bilancia {
             quando.hour, quando.minute)
     }
 
+    // Misure del corpo calcolate dall'impedenza di ogni pesata (se il profilo è compilato)
+    fun misure(c: Context, tipo: String): List<JSONObject> {
+        if (!Profilo.pronto(c)) return emptyList()
+        val l = lista(c)
+        return (0 until l.length()).mapNotNull {
+            val o = l.getJSONObject(it)
+            val imp = o.optInt("imp")
+            if (imp <= 0) return@mapNotNull null
+            val t = o.getLong("t")
+            val r = try {
+                Composizione.calcola(o.getDouble("kg"), Profilo.altezza(c), Profilo.eta(c, t), imp.toDouble(), Profilo.maschio(c))
+            } catch (_: Throwable) { return@mapNotNull null }
+            val v = r[tipo] ?: return@mapNotNull null
+            JSONObject().put("data", Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).toLocalDate().toString())
+                .put("valore", Math.round(v * 10) / 10.0).put("fonte", "bilancia")
+        }
+    }
+
     // Pesate in formato Peso dell'app, da unire a quelle di Health Connect
     fun voci(c: Context): List<JSONObject> {
         val l = lista(c)

@@ -46,6 +46,12 @@ h1{font-size:24px;margin:0;letter-spacing:-.02em}
 #strum:not([hidden])+#tema{margin-left:0}
 #tema,#strum,#gioc{flex:none;width:44px;height:44px;padding:0;border-radius:14px;font-size:20px;
  background:var(--carta2);color:var(--testo);border:1px solid var(--bordo);box-shadow:none}
+.fascia{margin:10px 0 4px}.fascia .seg{position:relative;display:flex;height:8px;border-radius:5px;overflow:visible}
+.fascia .seg i{flex:1;margin:0 1px}.fascia .seg i:first-child{border-radius:5px 0 0 5px}.fascia .seg i:last-of-type{border-radius:0 5px 5px 0}
+.fascia .seg b{position:absolute;top:-4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#fff;border:3px solid #10151C;box-shadow:0 0 0 1px #888}
+.fascia .nomi{display:flex;font-size:.66rem;opacity:.75;margin-top:6px}.fascia .nomi span{flex:1;text-align:center}
+.fascia .soglie{position:relative;height:12px;font-size:.62rem;opacity:.55}.fascia .soglie span{position:absolute;transform:translateX(-50%)}.titolo-rapporto{margin:6px 0 8px}
+details.scheda summary{cursor:pointer}details.scheda input,details.scheda select{width:100%;margin:6px 0}
 .griglia{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .scheda{background:linear-gradient(180deg,var(--carta2),var(--carta));border:1px solid var(--bordo);
  border-radius:22px;padding:18px;box-shadow:0 10px 28px var(--ombra);margin-bottom:12px}
@@ -109,7 +115,7 @@ main{animation:entra .25s ease}
  <button id="tema" title="Tema chiaro / scuro / automatico" aria-label="Cambia tema">◐</button>
 </header>
 <main id="contenuto">Carico i dati…</main>
-<footer>CxAdGeM_Fp · Mk 57</footer>
+<footer>CxAdGeM_Fp · Mk 58</footer>
 <nav>
 <button data-s="oggi"><span>🏠</span>Oggi</button><button data-s="peso"><span>⚖️</span>Peso</button><button data-s="andamento"><span>📈</span>Andamento</button><button data-s="sveglie"><span>⏰</span>Sveglie</button>
 </nav>

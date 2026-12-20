@@ -99,7 +99,7 @@ class Salute(private val contesto: Context) {
             val grassi = if (grasso in dati) tutti(client, BodyFatRecord::class) else emptyList()
             esito.put("grasso", JSONArray((grassi.map {
                 voce(it.time, it.percentage.value, it.metadata.dataOrigin.packageName) } +
-                Archivio.misure(contesto, "grasso"))
+                Archivio.misure(contesto, "grasso") + Bilancia.misure(contesto, "grasso"))
                 .distinctBy { it.getString("data") + "|" + it.getDouble("valore") }
                 .sortedBy { it.getString("data") }))
 
@@ -129,7 +129,18 @@ class Salute(private val contesto: Context) {
                 Archivio.misure(contesto, "altezza"))
             for (k in listOf("bmi", "acquaPerc", "muscoliPerc", "muscoliKg", "proteinePerc",
                 "viscerale", "punteggio", "etaCorpo")) aggiungi(k, Archivio.misure(contesto, k))
+            // Misure calcolate dalla bilancia (impedenza), unite alle altre
+            for (k in listOf("magraKg", "acquaKg", "ossaKg", "metabolismo", "bmi", "acquaPerc", "muscoliPerc",
+                "muscoliKg", "proteinePerc", "viscerale", "etaCorpo")) {
+                val extra = Bilancia.misure(contesto, k)
+                if (extra.isEmpty()) continue
+                val prima = corpoJson.optJSONArray(k)
+                val tutti = mutableListOf<JSONObject>()
+                if (prima != null) for (i in 0 until prima.length()) tutti += prima.getJSONObject(i)
+                corpoJson.remove(k); aggiungi(k, tutti + extra)
+            }
             esito.put("corpo", corpoJson)
+            esito.put("profilo", Profilo.json(contesto) ?: JSONObject.NULL)
             esito.toString()
         } catch (errore: Exception) {
             JSONObject().put("stato", "errore").put("dettaglio", errore.message ?: errore.javaClass.name).toString()
