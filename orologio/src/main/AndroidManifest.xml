@@ -26,7 +26,8 @@
         <service android:name="it.paleletribu.mywatch.AggiornaServizio" android:exported="false"
             android:foregroundServiceType="dataSync"/>
         <activity android:name="it.paleletribu.mywatch.SaluteOrologio" android:exported="false"/>
-        <activity android:name="it.paleletribu.mywatch.Segnapunti" android:exported="false"/>
+        <activity android:name="it.paleletribu.mywatch.Segnapunti" android:exported="false"
+            android:theme="@style/TemaSegnapunti"/>
         <activity android:name="it.paleletribu.mywatch.PesoOrologio" android:exported="false"/>
         <activity android:name="it.paleletribu.mywatch.SveglieOrologio" android:exported="false"/>
     </application>

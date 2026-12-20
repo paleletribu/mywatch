@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.os.Bundle
 import android.view.Gravity
@@ -57,7 +58,9 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
                     removeCallbacks(longa)
                     val dx = e.x - x0; val dy = e.y - y0
                     if (attivo && !lungo) {
-                        if (dx > 100 && dx > 1.8f * Math.abs(dy)) apriMenu() else premuto(e.x, e.y, false)
+                        if (dx > 100 && dx > 1.8f * Math.abs(dy)) apriMenu()
+                        else if (dx < -100 && -dx > 1.8f * Math.abs(dy)) finish()
+                        else premuto(e.x, e.y, false)
                     }
                     attivo = false
                 }
@@ -93,10 +96,18 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
                     p.textSize = w * 0.085f; cv.drawText("+${punti[pos]}", cx[i], cy[i] + w * 0.10f, p)
                 }
             }
-            // gioco in alto
-            p.textSize = w * 0.05f; p.color = Color.WHITE; p.typeface = android.graphics.Typeface.DEFAULT
-            val nome = if (gioco.isEmpty()) "Nessun gioco scelto" else if (gioco.length > 22) gioco.take(21) + "…" else gioco
-            cv.drawText(nome, w / 2, h * 0.075f, p)
+            // gioco lungo il bordo in alto, Mk lungo il bordo in basso
+            p.style = Paint.Style.FILL; p.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            p.color = Color.WHITE; p.textAlign = Paint.Align.CENTER; p.textSize = w * 0.05f
+            val nome = if (gioco.isEmpty()) "Nessun gioco scelto" else if (gioco.length > 30) gioco.take(29) + "…" else gioco
+            val rt = w / 2 - w * 0.085f
+            val alto = Path().apply { addArc(RectF(w / 2 - rt, h / 2 - rt, w / 2 + rt, h / 2 + rt), 180f, 180f) }
+            cv.drawTextOnPath(nome, alto, (Math.PI.toFloat() * rt - p.measureText(nome)) / 2f, 0f, p)
+            val rb = w / 2 - w * 0.03f
+            val basso = Path().apply { addArc(RectF(w / 2 - rb, h / 2 - rb, w / 2 + rb, h / 2 + rb), 180f, -180f) }
+            p.textSize = w * 0.04f; p.color = Color.parseColor("#CCFFFFFF")
+            val mk = "CxAdGeM_Fp · Mk 56"
+            cv.drawTextOnPath(mk, basso, (Math.PI.toFloat() * rb - p.measureText(mk)) / 2f, 0f, p)
             // cerchietto centrale
             p.color = Color.parseColor("#10151C"); cv.drawCircle(w / 2, h / 2, centro(), p)
             p.style = Paint.Style.STROKE; p.strokeWidth = 5f; p.color = Stile.VERDE
@@ -166,7 +177,7 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
         setContentView(radice)
         stato = Stile.banner(this)
         aggiornaMenu()
-        stato.text = "Tocca gli spicchi nell'ordine di arrivo. Centro: invia. Scorri a destra: punti per posto"
+        stato.text = "Tocca gli spicchi nell'ordine di arrivo. Centro: invia. Scorri a destra: punti per posto, a sinistra: esci"
     }
 
     override fun onGenericMotionEvent(e: MotionEvent): Boolean =
