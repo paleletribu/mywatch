@@ -116,6 +116,13 @@ function quandoSuona(s) {
   return [...g].sort().map(n => GIORNI[n - 1]).join(' · ');
 }
 
+function schedaOrologio(o) {
+  const ora = t => { const d = new Date(t); return due(d.getHours()) + ':' + due(d.getMinutes()); };
+  return `<div class="scheda"><b>Dall'orologio</b>
+    <div class="riga"><span>❤️ Battito</span><span>${o.bpm ? o.bpm + ' bpm · ' + ora(o.tBpm) : '—'}</span></div>
+    <div class="riga"><span>👣 Passi (contatore dell'orologio)</span><span>${num(o.passi)} · ${ora(o.t)}</span></div></div>`;
+}
+
 function schermataSveglie(c) {
   const mensileOk = installata !== null && installata >= 44;
   if (!sv) { c.innerHTML = '<div class="scheda">Per le sveglie serve la Mk 7: tocca <b>Aggiorna</b> in Oggi.</div>'; return; }
@@ -224,6 +231,7 @@ function disegna() {
         scheda('Peso', ultimo ? num(ultimo.valore, 1) + ' <small>kg</small>' : '—', '⚖️', 'i-peso',
           ultimo && prima ? (ultimo.valore <= prima.valore ? '▼ ' : '▲ ') +
             num(Math.abs(ultimo.valore - prima.valore), 1) + ' kg dall\'ultima' : '') + '</div>' +
+        (sv && sv.orologio ? schedaOrologio(sv.orologio) : '') +
         (dati.mancanti !== false ? permessi : '');
     } else if (s === 'peso') {
       // Misure del corpo (Zepp: bilancia Xiaomi / Health Connect / esportazione importata)

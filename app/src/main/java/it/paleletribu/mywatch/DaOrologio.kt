@@ -22,6 +22,11 @@ class DaOrologio : WearableListenerService() {
                 "/trova" -> trova()
                 "/ferma" -> ferma()
                 "/sveglie" -> rispondiSveglie(e.sourceNodeId)
+                "/salute" -> {
+                    val j = JSONObject(String(e.data))
+                    OrologioDati.salva(this, j.getLong("t"), j.getLong("passi"), j.optInt("bpm", 0))
+                }
+                "/peso" -> rispondiPeso(e.sourceNodeId)
                 "/sveglia_attiva" -> {
                     val v = String(e.data).split(":")
                     Sveglie.trova(this, v[0].toInt())?.let {
@@ -43,6 +48,23 @@ class DaOrologio : WearableListenerService() {
         val risposta = JSONObject().put("sveglie", a)
             .put("sistema", if (sis == null) "" else "%02d:%02d".format(sis.getInt("ora"), sis.getInt("minuto")))
         Wearable.getMessageClient(this).sendMessage(nodo, "/sveglie_ris", risposta.toString().toByteArray())
+    }
+
+    // Ultime pesate (da Health Connect, bilancia e importazioni) per il grafico dell'orologio
+    private fun rispondiPeso(nodo: String) {
+        var voci = listOf<JSONObject>()
+        try {
+            val j = JSONObject(kotlinx.coroutines.runBlocking { Salute(this@DaOrologio).leggi() })
+            val a = j.optJSONArray("pesi")
+            if (a != null) voci = (0 until a.length()).map { a.getJSONObject(it) }
+        } catch (_: Throwable) { }
+        if (voci.isEmpty()) voci = (Bilancia.voci(this) + Archivio.misure(this, "peso"))
+            .sortedBy { it.getString("data") }
+        val ultime = voci.takeLast(30)
+        val serie = JSONArray()
+        for (v in ultime) serie.put(JSONObject().put("d", v.getString("data")).put("k", v.getDouble("valore")))
+        Wearable.getMessageClient(this).sendMessage(nodo, "/peso_ris",
+            JSONObject().put("serie", serie).toString().toByteArray())
     }
 
     private fun ferma() {

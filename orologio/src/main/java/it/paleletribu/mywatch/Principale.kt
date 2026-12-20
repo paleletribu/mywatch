@@ -67,6 +67,8 @@ class Principale : Activity() {
         val voci = listOf(
             Voce("📍", "Trova telefono", true) { trova() },
             Voce("⏰", "Sveglie") { sicuro { startActivity(Intent(c, SveglieOrologio::class.java)) } },
+            Voce("❤", "Passi e battito") { sicuro { startActivity(Intent(c, SaluteOrologio::class.java)) } },
+            Voce("⚖", "Peso") { sicuro { startActivity(Intent(c, PesoOrologio::class.java)) } },
             Voce("📱", "Telefoni visti") { sicuro { Collegamento.vedi(c) { stato.text = it } } },
             Voce("🧹", "Chiudi app in background") { sicuro { stato.text = "Chiudo…"; Pulizia.chiudi(c) { stato.text = it } } },
             Voce("🔋", "Risparmio batteria") { sicuro { Pulizia.risparmio(c) { stato.text = it } } },
@@ -114,7 +116,7 @@ class Principale : Activity() {
             setBackgroundColor(Color.BLACK)
             setPadding(Stile.dp(c, 22), Stile.dp(c, 40), Stile.dp(c, 22), Stile.dp(c, 56))
         }
-        stato = Stile.nota(this, "Mk 47")
+        stato = Stile.nota(this, "Mk 48")
         cerchio = Cerchio(this).apply { visibility = View.GONE }
         costruisci()
         scroll = ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(colonna); requestFocus() }

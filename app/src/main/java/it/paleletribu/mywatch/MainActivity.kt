@@ -181,6 +181,7 @@ class MainActivity : ComponentActivity() {
             .put("avvisi", avvisi)
             .put("esatte", Sveglie.esatte(this))
             .put("prossimaSistema", Sveglie.prossimaSistema(this) ?: org.json.JSONObject.NULL)
+            .put("orologio", OrologioDati.ultimo(this) ?: org.json.JSONObject.NULL)
             .put("accessoNotifiche", TrovaTelefono.accessoConcesso(this))
             .put("ultimoEventoTrova", TrovaTelefono.ultimoEvento(this))
             .put("registriImportati", Importatori.totaleArchivio(this))

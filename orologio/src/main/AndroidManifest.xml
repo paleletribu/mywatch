@@ -10,6 +10,9 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES"/>
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
+    <uses-permission android:name="android.permission.BODY_SENSORS"/>
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE"/>
     <uses-feature android:name="android.hardware.type.watch"/>
     <application android:label="WatchP" android:icon="@mipmap/icona" android:roundIcon="@mipmap/icona_round"
         android:theme="@android:style/Theme.DeviceDefault">
@@ -22,6 +25,8 @@
         </activity>
         <service android:name="it.paleletribu.mywatch.AggiornaServizio" android:exported="false"
             android:foregroundServiceType="dataSync"/>
+        <activity android:name="it.paleletribu.mywatch.SaluteOrologio" android:exported="false"/>
+        <activity android:name="it.paleletribu.mywatch.PesoOrologio" android:exported="false"/>
         <activity android:name="it.paleletribu.mywatch.SveglieOrologio" android:exported="false"/>
     </application>
 </manifest>
