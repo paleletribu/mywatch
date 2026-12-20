@@ -34,6 +34,16 @@ object Stile {
             setOnClickListener { azione() }
         }
 
+    // Cambia l'aspetto di un pulsante già creato (es. «Ferma» in rosso)
+    fun colora(c: Context, b: Button, testo: String, riempimento: Int, scuro: Boolean) {
+        b.text = testo
+        b.setTextColor(if (scuro) Color.parseColor("#00231C") else Color.WHITE)
+        b.background = GradientDrawable().apply {
+            cornerRadius = dp(c, 26).toFloat()
+            setColor(riempimento)
+        }
+    }
+
     fun titolo(c: Context, testo: String) = TextView(c).apply {
         text = testo; setTextColor(VERDE); textSize = 18f
         typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER

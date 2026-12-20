@@ -17,6 +17,20 @@ class Principale : Activity() {
     private lateinit var stato: TextView
     private lateinit var cerchio: Cerchio
     private var scroll: ScrollView? = null
+    private lateinit var tastoTrova: android.widget.Button
+    private var cercando = false
+    private val ritardo = android.os.Handler(android.os.Looper.getMainLooper())
+    private val scaduto = Runnable { mostraTrova(false) }
+
+    // Il pulsante è uno solo: «Trova telefono» diventa «Ferma» e viceversa
+    private fun mostraTrova(attivo: Boolean) {
+        cercando = attivo
+        ritardo.removeCallbacks(scaduto)
+        if (attivo) {
+            Stile.colora(this, tastoTrova, "Ferma", Color.parseColor("#FF4D4D"), true)
+            ritardo.postDelayed(scaduto, 2 * 60 * 1000L)   // se il telefono si ferma da solo
+        } else Stile.colora(this, tastoTrova, "Trova telefono", Stile.VERDE, true)
+    }
 
     override fun onGenericMotionEvent(e: android.view.MotionEvent): Boolean =
         Rotella.scorri(e, scroll) || super.onGenericMotionEvent(e)
@@ -34,16 +48,23 @@ class Principale : Activity() {
             setBackgroundColor(Color.BLACK)
             setPadding(Stile.dp(c, 22), Stile.dp(c, 40), Stile.dp(c, 22), Stile.dp(c, 56))
         }
-        stato = Stile.nota(this, "Mk 45")
+        stato = Stile.nota(this, "Mk 46")
         cerchio = Cerchio(this).apply { visibility = View.GONE }
 
         col.addView(Stile.titolo(this, "WatchP"))
-        col.addView(Stile.tasto(this, "Trova telefono", primario = true) {
-            sicuro { stato.text = "Cerco il telefono…"; Collegamento.invia(c) { stato.text = it } }
-        })
-        col.addView(Stile.tasto(this, "Trovato! Ferma") {
-            sicuro { Collegamento.manda(c, "/ferma", "") { stato.text = it } }
-        })
+        tastoTrova = Stile.tasto(this, "Trova telefono", primario = true) {
+            sicuro {
+                if (!cercando) {
+                    stato.text = "Cerco il telefono…"
+                    Collegamento.invia(c) { stato.text = it }
+                    mostraTrova(true)
+                } else {
+                    Collegamento.manda(c, "/ferma", "") { stato.text = "Fermato" }
+                    mostraTrova(false)
+                }
+            }
+        }
+        col.addView(tastoTrova)
         col.addView(Stile.tasto(this, "Sveglie") {
             sicuro { startActivity(Intent(c, SveglieOrologio::class.java)) }
         })
