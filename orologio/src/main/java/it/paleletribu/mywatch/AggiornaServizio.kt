@@ -43,6 +43,18 @@ class AggiornaServizio : Service() {
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mywatch:aggiorna").apply { acquire(15 * 60 * 1000L) }
         Thread {
             try {
+                // Se su GitHub c'è la stessa versione che ho già, lo dico e non scarico niente
+                try {
+                    val h = URL("https://github.com/paleletribu/mywatch/releases/latest").openConnection() as HttpURLConnection
+                    h.instanceFollowRedirects = false; h.connectTimeout = 20000; h.readTimeout = 30000
+                    val loc = h.getHeaderField("Location") ?: ""
+                    val su = Regex("mk-(\\d+)").find(loc)?.groupValues?.get(1)?.toLong()
+                    val mia = packageManager.getPackageInfo(packageName, 0).longVersionCode
+                    if (su != null && su <= mia) {
+                        fine("Già aggiornata: hai la Mk $mia, su GitHub c'è la Mk $su."); return@Thread
+                    }
+                    if (su != null) Aggiornamento.m("Trovata la Mk $su (hai la Mk $mia). Scarico…")
+                } catch (_: Throwable) { }
                 val file = File(cacheDir, "orologio.apk")
                 file.delete()
                 var totale = -1L
