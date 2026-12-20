@@ -105,7 +105,7 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             val nome = if (gioco.isEmpty()) "Nessun gioco scelto" else if (gioco.length > 30) gioco.take(29) + "…" else gioco
             val rt = w / 2 - w * 0.085f
             val alto = Path().apply { addArc(RectF(w / 2 - rt, h / 2 - rt, w / 2 + rt, h / 2 + rt), 180f, 180f) }
-            cv.drawTextOnPath(nome, alto, (Math.PI.toFloat() * rt - p.measureText(nome)) / 2f, 0f, p)
+            cv.drawTextOnPath(nome, alto, Math.PI.toFloat() * rt / 2f, 0f, p)
             val rb = w / 2 - w * 0.03f
             val basso = Path().apply { addArc(RectF(w / 2 - rb, h / 2 - rb, w / 2 + rb, h / 2 + rb), 180f, -180f) }
             val mk = messaggio
@@ -113,7 +113,7 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             p.color = if (messaggio.isEmpty()) Color.parseColor("#CCFFFFFF") else Color.WHITE
             val utile = Math.PI.toFloat() * rb * 0.9f
             if (p.measureText(mk) > utile) p.textSize = p.textSize * utile / p.measureText(mk)
-            if (mk.isNotEmpty()) cv.drawTextOnPath(mk, basso, (Math.PI.toFloat() * rb - p.measureText(mk)) / 2f, 0f, p)
+            if (mk.isNotEmpty()) cv.drawTextOnPath(mk, basso, Math.PI.toFloat() * rb / 2f, 0f, p)
             // cerchietto centrale
             p.color = Color.parseColor("#10151C"); cv.drawCircle(w / 2, h / 2, centro(), p)
             p.style = Paint.Style.STROKE; p.strokeWidth = 5f; p.color = Stile.VERDE
