@@ -34,7 +34,7 @@ class Principale : Activity() {
             setBackgroundColor(Color.BLACK)
             setPadding(Stile.dp(c, 22), Stile.dp(c, 40), Stile.dp(c, 22), Stile.dp(c, 56))
         }
-        stato = Stile.nota(this, "Mk 42")
+        stato = Stile.nota(this, "Mk 43")
         cerchio = Cerchio(this).apply { visibility = View.GONE }
 
         col.addView(Stile.titolo(this, "WatchP"))
@@ -46,9 +46,6 @@ class Principale : Activity() {
         })
         col.addView(Stile.tasto(this, "Sveglie") {
             sicuro { startActivity(Intent(c, SveglieOrologio::class.java)) }
-        })
-        col.addView(Stile.tasto(this, "Quadranti") {
-            sicuro { startActivity(Intent(c, QuadrantiOrologio::class.java)) }
         })
         col.addView(Stile.tasto(this, "Telefoni visti") {
             sicuro { Collegamento.vedi(c) { stato.text = it } }

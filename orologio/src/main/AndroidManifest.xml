@@ -21,6 +21,5 @@
         <service android:name="it.paleletribu.mywatch.AggiornaServizio" android:exported="false"
             android:foregroundServiceType="dataSync"/>
         <activity android:name="it.paleletribu.mywatch.SveglieOrologio" android:exported="false"/>
-        <activity android:name="it.paleletribu.mywatch.QuadrantiOrologio" android:exported="false"/>
     </application>
 </manifest>
