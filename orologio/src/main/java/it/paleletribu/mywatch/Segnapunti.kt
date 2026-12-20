@@ -22,7 +22,7 @@ import org.json.JSONObject
 
 // Quadrante diviso in quattro spicchi (le quattro squadre) con un cerchietto al centro.
 // Spicchio: tocca per dargli il posto successivo (1°, 2°…), tieni premuto per toglierlo.
-// Centro: un tocco manda i punti al telefono, tenuto premuto apre la scelta dei punti per posto.
+// Centro: un tocco manda i punti al telefono. Scorrendo a destra si apre la schermata dei punti per posto.
 class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
     private val squadre = listOf("Gialla", "Blu", "Rossa", "Verde")
     private val colori = listOf("#D9A62B", "#2E6F8E", "#B23A3A", "#3E7C6B").map { Color.parseColor(it) }
@@ -52,10 +52,15 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
         override fun onTouchEvent(e: MotionEvent): Boolean {
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { x0 = e.x; y0 = e.y; lungo = false; attivo = true; postDelayed(longa, 550) }
-                MotionEvent.ACTION_MOVE -> if (attivo && (Math.abs(e.x - x0) > 40 || Math.abs(e.y - y0) > 40)) {
-                    removeCallbacks(longa); attivo = false
+                MotionEvent.ACTION_MOVE -> if (attivo && (Math.abs(e.x - x0) > 40 || Math.abs(e.y - y0) > 40)) removeCallbacks(longa)
+                MotionEvent.ACTION_UP -> {
+                    removeCallbacks(longa)
+                    val dx = e.x - x0; val dy = e.y - y0
+                    if (attivo && !lungo) {
+                        if (dx > 100 && dx > 1.8f * Math.abs(dy)) apriMenu() else premuto(e.x, e.y, false)
+                    }
+                    attivo = false
                 }
-                MotionEvent.ACTION_UP -> { removeCallbacks(longa); if (attivo && !lungo) premuto(e.x, e.y, false); attivo = false }
                 MotionEvent.ACTION_CANCEL -> { removeCallbacks(longa); attivo = false }
             }
             return true
@@ -107,7 +112,7 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
         val dx = x - w / 2; val dy = y - h / 2
         val centro = minOf(w, h) * 0.19f
         if (dx * dx + dy * dy <= centro * centro) {
-            if (lungo) apriMenu() else invia()
+            if (!lungo) invia()
             return
         }
         val s = if (x < w / 2) (if (y < h / 2) 0 else 3) else (if (y < h / 2) 1 else 2)
@@ -133,6 +138,7 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             setPadding(Stile.dp(c, 30), Stile.dp(c, 36), Stile.dp(c, 30), Stile.dp(c, 44))
         }
         col.addView(Stile.titolo(this, "Punti per posto"))
+        col.addView(Stile.nota(this, "Scorri a sinistra per tornare"))
         for (i in 0..3) {
             val riga = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
             val meno = piccolo("−") { cambia(i, -1) }
@@ -145,14 +151,22 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             col.addView(riga)
         }
         col.addView(Stile.tasto(this, "Fatto", true) { menu?.visibility = View.GONE })
-        menu = ScrollView(this).apply {
-            setBackgroundColor(Color.parseColor("#F2000000")); visibility = View.GONE; addView(col)
-        }
+        menu = object : ScrollView(this) {
+            private var xd = 0f; private var yd = 0f
+            override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+                if (e.actionMasked == MotionEvent.ACTION_DOWN) { xd = e.x; yd = e.y }
+                if (e.actionMasked == MotionEvent.ACTION_UP) {
+                    val dx = e.x - xd; val dy = e.y - yd
+                    if (dx < -100 && -dx > 1.8f * Math.abs(dy)) { visibility = View.GONE; return true }
+                }
+                return super.dispatchTouchEvent(e)
+            }
+        }.apply { setBackgroundColor(Color.parseColor("#F2000000")); visibility = View.GONE; addView(col) }
         radice.addView(menu, FrameLayout.LayoutParams(-1, -1))
         setContentView(radice)
         stato = Stile.banner(this)
         aggiornaMenu()
-        stato.text = "Tocca gli spicchi nell'ordine di arrivo. Centro: tocco = invia, tieni premuto = punti"
+        stato.text = "Tocca gli spicchi nell'ordine di arrivo. Centro: invia. Scorri a destra: punti per posto"
     }
 
     override fun onGenericMotionEvent(e: MotionEvent): Boolean =

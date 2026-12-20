@@ -97,7 +97,7 @@ class Principale : Activity() {
             }
         }
         mostraTrova(cercando)
-        colonna.addView(Stile.nota(this, "Mk 53"))
+        colonna.addView(Stile.nota(this, "Mk 54"))
     }
 
     override fun onGenericMotionEvent(e: android.view.MotionEvent): Boolean =
