@@ -1,0 +1,71 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Giochi per l'orologio</title>
+<style>
+:root{color-scheme:dark;--bg:#10151C;--carta:#1B2326;--v:#27D3B0;--g:#8FA0A6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:16px system-ui,sans-serif;padding:0 14px 70px}
+h1{font-size:1.2rem;margin:16px 0 4px}p.n{color:var(--g);font-size:.85rem;margin:2px 0 10px}
+input{width:100%;padding:12px;border-radius:12px;border:1px solid #33454b;background:var(--carta);color:#fff;font-size:1rem;margin-bottom:8px}
+.scelto{background:var(--carta);border:1px solid var(--v);border-radius:14px;padding:10px 12px;margin:8px 0;font-size:.95rem}
+.g{display:flex;justify-content:space-between;gap:8px;padding:12px;border-bottom:1px solid #26343a}
+.g small{color:var(--g)}.g.sel{background:#0f3a33;border-radius:10px}
+button{background:var(--v);color:#00231C;border:0;border-radius:12px;padding:11px 14px;font-size:.95rem;font-weight:600}
+.sez{background:var(--carta);border-radius:14px;padding:12px;margin-top:16px}
+a.b{display:block;text-align:center;margin-top:12px;color:var(--v)}
+footer{position:fixed;bottom:0;left:0;right:0;text-align:center;font-size:.7rem;color:var(--g);padding:8px;background:var(--bg)}
+</style></head><body>
+<h1>⌚ Gioco per il segnapunti</h1>
+<p class="n">Scegli qui il gioco: sull'orologio, nel Segnapunti, i punti andranno a questo gioco.</p>
+<div class="scelto" id="scelto">Nessun gioco scelto</div>
+<input id="cerca" type="search" placeholder="Cerca un gioco…" autocomplete="off">
+<div id="lista"></div>
+<div class="sez">
+ <b>Punti condivisi online</b>
+ <p class="n" id="stato">Controllo…</p>
+ <input id="url" placeholder="Indirizzo dello script (…/exec)">
+ <input id="chiave" type="password" placeholder="Codice per scrivere i punti">
+ <button id="salva">Salva collegamento</button>
+</div>
+<a class="b" href="giocatorio.html">Apri Giocatorio (i giochi e i punti di tutti)</a>
+<footer>CxAdGeM_Fp · Mk 55</footer>
+<script>
+const GIOCHI = [["Viva l'Italia", "Movimento"], ["Il pistolero", "Calmi"], ["Dritto e bassotto", "Calmi"], ["Una rana, nello stagno...", "Calmi"], ["Drin, pronto, chi è?", "Movimento"], ["Rippel Tippel", "Calmi"], ["I limoni", "Calmi"], ["Magia nera", "Calmi"], ["Macedonia", "Calmi"], ["Mano sulla sedia libera", "Movimento"], ["L'assassino e l'ispettore", "Calmi"], ["Mani, mani", "Calmi"], ["Capo facci cambiare", "Calmi"], ["Attenzione, concentrazione", "Calmi"], ["Gioco dei proverbi", "Calmi"], ["Mezzomorto", "Calmi"], ["Indovina chi? (foglietto in testa)", "Calmi"], ["Il signore dell'anello", "Movimento"], ["Corsa dei palloni", "Palla"], ["Cuscino in testa", "Calmi"], ["Il fischietto", "Calmi"], ["Gli avverbi", "Calmi"], ["Zip-Zap", "Calmi"], ["Contare in Lappone", "Calmi"], ["La scossa", "Calmi"], ["Leggo prima io", "Calmi"], ["Flipper", "Palla"], ["Gioco delle sedie a coppie", "Movimento"], ["Piripicchio", "Gruppo"], ["La mummia", "Calmi"], ["Omino Michelin", "Calmi"], ["Cappello, cannuccia, sedia", "Calmi"], ["Slot machine", "Gruppo"], ["Canzoniere palloncino", "Movimento"], ["Soffio ping-pong", "Palla"], ["Scoppia il palloncino", "Movimento"], ["Limbo", "Movimento"], ["Terremoto", "Movimento"], ["Pesci in padella", "Gruppo"], ["L'allegra fattoria", "Movimento"], ["Pesci nella rete", "Movimento"], ["Mario fa così", "Calmi"], ["Castellone (Bandiera Genovese)", "Movimento"], ["Bandiera quadra", "Movimento"], ["Bandiera lunga", "Movimento"], ["Massacro", "Palla"], ["Palla avvelenata", "Movimento"], ["Palla base", "Palla"], ["Rubabandiera figurata", "Movimento"], ["Palla numerata", "Palla"], ["Mezzogiorno di fuoco", "Palla"], ["Frost", "Palla"], ["Virus", "Movimento"], ["Roverino", "Movimento"], ["Bombardieri", "Palla"], ["Scalpo", "Movimento"], ["Spia-Generale", "Movimento"], ["Gavettone Countdown", "Acqua"], ["Calcioletto", "Palla"], ["Difendete il re", "Palla"], ["Gioco del Rosario", "Movimento"], ["Piramide dei legni", "Palla"], ["Piramide dei legni a squadre", "Palla"], ["Tiro alla fune", "Movimento"], ["Fune incrociata", "Movimento"], ["Tiro alla fune circolare", "Movimento"], ["Tiro alla fune in cerchio", "Movimento"], ["Il quadrilatero", "Movimento"], ["Tiro alla fune in quattro", "Movimento"], ["Artiglieria", "Movimento"], ["Ghostbusters", "Movimento"], ["Il fuggitivo", "Movimento"], ["Lo scimmione", "Movimento"], ["Elasticone", "Movimento"], ["Il sasso", "Movimento"], ["Palla nome", "Palla"], ["Ovo", "Palla"], ["Bocconcino", "Movimento"], ["Cappuccetto Rosso e i sette nani", "Movimento"], ["Zeus", "Palla"], ["Gallo", "Palla"], ["Rubabandiera", "Movimento"], ["Anfore", "Movimento"], ["Canguri", "Movimento"], ["Carro armato", "Palla"], ["Caccia al sassolino", "Movimento"], ["Birilli in cerchio", "Palla"], ["I cavalieri imbarazzati", "Movimento"], ["Bianchi e neri", "Movimento"], ["Fora-Fora", "Movimento"], ["I 4 cantoni", "Movimento"], ["Pirati all'arrembaggio", "Movimento"], ["Corri e porta a casa", "Palla"], ["Recupera il tesoro", "Movimento"], ["Lo squalo", "Movimento"], ["Gatto e topo", "Movimento"], ["Torretta", "Palla"], ["Doppio slalom", "Palla"], ["Elefante", "Calmi"], ["La macchina ingranditrice", "Calmi"], ["Supersoffio", "Calmi"], ["L'ingrediente magico", "Calmi"], ["Gimcana beffa", "Calmi"], ["Corsa con il cieco", "Staffette"], ["Palla a sedere", "Staffette"], ["I pompieri", "Acqua"], ["Staffetta dei mimi", "Staffette"], ["Corsa coi sacchi", "Staffette"], ["Carriola umana", "Staffette"], ["Bomba e fiore", "Staffette"], ["Ciechi e zoppi", "Staffette"], ["Gamba tesa", "Staffette"], ["Corsa dei mattoni", "Staffette"], ["Puzzle di fuoco", "Staffette"], ["Corsa del cucchiaio", "Staffette"], ["Staffetta dell'ubriaco", "Staffette"], ["Marines e Vietcong", "Notturni"], ["Alce rossa", "Notturni"], ["3 passi", "Notturni"], ["Animalatori", "Notturni"], ["Scartare caramella con posate", "Calmi"], ["Lotta dei galli", "Calmi"], ["Pesca la mela", "Acqua"], ["Elettrodomestici", "Calmi"], ["Cerca definizione sul vocabolario", "Calmi"], ["Portare 10 foglie diverse", "Calmi"], ["Portare insetti vivi", "Calmi"], ["Portare 10 oggetti rossi", "Calmi"], ["Indovina oggetto nello scatolone", "Calmi"], ["Cappello cucchiaio", "Calmi"], ["Cannuccia coi ceci", "Calmi"], ["Elenco telefonico", "Movimento"], ["Passare attraverso l'elastico", "Calmi"], ["La tracce", "Calmi"], ["Passa l'anello", "Calmi"], ["Tiro a segno", "Calmi"], ["La pesca", "Movimento"], ["Dinamite pericolosa", "Movimento"], ["Il puzzle", "Calmi"], ["In ordine", "Calmi"], ["La pastina", "Calmi"], ["Il vocabolario", "Calmi"], ["Scenette a tema", "Calmi"], ["Indovina cosa c'è", "Calmi"], ["Naturone...", "Calmi"], ["Abbatti il birillo", "Movimento"], ["Ricercatore geografico", "Calmi"], ["Pictionary", "Calmi"], ["Il mimo", "Calmi"], ["Saltinmente", "Calmi"], ["Sapientone", "Calmi"], ["Battaglia navale", "Calmi"]];
+const nat = window.MyWatchNative;
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let scelto = '';
+function disegna() {
+  const q = $('cerca').value.trim().toLowerCase();
+  const l = GIOCHI.filter(g => !q || g[0].toLowerCase().includes(q) || g[1].toLowerCase().includes(q));
+  $('lista').innerHTML = l.map((g, i) => `<div class="g ${g[0] === scelto ? 'sel' : ''}" data-i="${GIOCHI.indexOf(g)}"><span>${esc(g[0])}</span><small>${esc(g[1])}</small></div>`).join('')
+    || '<p class="n">Nessun gioco trovato</p>';
+  $('scelto').textContent = scelto ? 'Sull\'orologio: ' + scelto : 'Nessun gioco scelto';
+}
+$('lista').onclick = e => {
+  const r = e.target.closest('.g'); if (!r) return;
+  scelto = GIOCHI[+r.dataset.i][0];
+  if (nat) nat.postMessage(JSON.stringify({cmd: 'gioco', titolo: scelto}));
+  disegna();
+};
+$('cerca').oninput = disegna;
+$('salva').onclick = () => {
+  if (!nat) return;
+  nat.postMessage(JSON.stringify({cmd: 'online', url: $('url').value.trim(), chiave: $('chiave').value.trim()}));
+  $('stato').textContent = 'Collegamento salvato';
+  setTimeout(chiedi, 800);
+};
+function chiedi() { if (nat) nat.postMessage(JSON.stringify({cmd: 'partite'})); }
+if (nat) {
+  nat.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch (_) { return; }
+    if (m.tipo !== 'partite') return;
+    scelto = m.gioco || ''; 
+    if (document.activeElement !== $('url') && !$('url').value) $('url').value = m.url || '';
+    $('stato').textContent = (m.url ? (m.ok ? 'Collegato, puoi scrivere i punti.' : 'Collegato in sola lettura: manca il codice.') : 'Non collegato: i punti dell\'orologio restano sul telefono.')
+      + (m.attesa ? ' Partite in attesa di invio: ' + m.attesa + '.' : '');
+    disegna();
+  };
+  chiedi(); setInterval(chiedi, 4000);
+} else $('stato').textContent = 'Apri questa pagina da WatchP.';
+disegna();
+</script></body></html>

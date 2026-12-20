@@ -207,10 +207,12 @@
   <div class="score-cards" id="scoreCards"></div>
   <div class="score-log-title">Punti per gioco</div>
   <div id="scoreLog"></div>
+  <div id="statoOnline" style="text-align:center;font-size:.8rem;opacity:.75;margin:10px 0 4px"></div>
+  <button class="reset-btn" id="onlineBtn" style="background:#2B2B2B">🌐 Collegamento online</button>
   <button class="reset-btn" id="resetScoresBtn">Azzera tutti i punteggi</button>
 </div>
 
-<div class="app-footer">CxAdGeM_Fp · Mk 6</div>
+<div class="app-footer">CxAdGeM_Fp · Mk 7</div>
 
 <div id="toast"></div>
 
@@ -365,9 +367,6 @@ function loadPlayed(){
 }
 function savePlayed(p){ store.set(LS_PLAYED, JSON.stringify(p)); }
 
-let GIOCO_OROLOGIO = '';
-const NAT = window.MyWatchNative;
-function natMsg(o){ try{ NAT.postMessage(JSON.stringify(o)); }catch(e){} }
 let GAMES = loadGames();
 let PLAYED = loadPlayed();
 let activeCats = new Set();
@@ -529,7 +528,6 @@ function render(){
             `).join('')}
           </div>
           <button class="score-save-btn saveScoreBtn">Salva punteggio per "${gid}"</button>
-          ${window.MyWatchNative ? `<button class="score-save-btn watchBtn" data-gioco="${gid.replace(/"/g,'&quot;')}" style="margin-top:8px;background:#2B2B2B">⌚ Segnapunti sull'orologio${gid===GIOCO_OROLOGIO?' (scelto)':''}</button>` : ''}
         </div>
       </div>
     `;
@@ -564,14 +562,6 @@ function render(){
         getPending(gid)[team] = parseInt(inp.value,10) || 0;
       };
     });
-    const watchBtn = card.querySelector('.watchBtn');
-    if(watchBtn) watchBtn.onclick = (e)=>{
-      e.stopPropagation();
-      GIOCO_OROLOGIO = gid;
-      natMsg({cmd:'gioco', titolo: gid});
-      showToast('⌚ "' + gid + '" è pronto sull\'orologio');
-      render();
-    };
     const saveBtn = card.querySelector('.saveScoreBtn');
     saveBtn.onclick = (e)=>{
       e.stopPropagation();
@@ -582,6 +572,7 @@ function render(){
       saveScoreLog(SCORE_LOG);
       pendingScores[gid] = {Gialla:0,Blu:0,Rossa:0,Verde:0};
       showToast('🏆 Punti salvati per "' + gid + '"');
+      sincronizza();
       render();
     };
     const cardImgInput = card.querySelector('.cardImgInput');
@@ -646,6 +637,7 @@ function renderScores(){
       const ts = Number(b.dataset.ts);
       SCORE_LOG = SCORE_LOG.filter(e=>e.ts!==ts);
       saveScoreLog(SCORE_LOG);
+      remoto({azione:'elimina', ts}).catch(()=>{});
       renderScores();
     };
   });
@@ -675,6 +667,7 @@ document.getElementById('resetScoresBtn').onclick = ()=>{
   btn.textContent = 'Azzera tutti i punteggi'; btn.classList.remove('confirming');
   SCORE_LOG = [];
   saveScoreLog(SCORE_LOG);
+  remoto({azione:'azzera'}).catch(()=>{});
   renderScores();
   showToast('Punteggi azzerati');
 };
@@ -835,31 +828,63 @@ document.getElementById('imagesInput').addEventListener('change', function(e){
 loadAllImagesFromDB().then(cache=>{ IMAGE_CACHE = cache; render(); }).catch(()=>{});
 
 
-// --- Collegamento con WatchP: i punti dell'orologio arrivano qui da soli ---
-if(NAT){
-  NAT.onmessage = (e)=>{
-    let m; try{ m = JSON.parse(e.data); }catch(_){ return; }
-    if(m.tipo !== 'partite') return;
-    if(m.gioco !== undefined) GIOCO_OROLOGIO = m.gioco;
-    const fatti = [];
-    (m.lista || []).forEach(p=>{
-      if(!SCORE_LOG.some(x=>x.ts===p.ts)){
-        const pts = {}; TEAMS.forEach(t=> pts[t] = Number((p.points||{})[t]) || 0);
-        SCORE_LOG.push({ game: p.game || 'Partita', points: pts, ts: p.ts, da: 'orologio' });
-        showToast('⌚ Punti dall\'orologio: ' + (p.game || 'Partita'));
-      }
-      fatti.push(p.ts);
-    });
-    if(fatti.length){
-      saveScoreLog(SCORE_LOG);
-      natMsg({cmd:'partiteOk', ts: fatti});
-      if(document.getElementById('scoreScreen').classList.contains('show')) renderScores();
-    }
-  };
-  const chiedi = ()=> natMsg({cmd:'partite'});
-  chiedi(); setInterval(chiedi, 3000);
-  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) chiedi(); });
+// --- Punti condivisi online (foglio Google + script) ---
+const DEFAULT_URL = '';   // indirizzo dello script, se vuoi che sia già dentro l'app
+let GIO_URL = store.get('gio_url') || DEFAULT_URL;
+let GIO_KEY = store.get('gio_key') || '';
+async function remoto(corpo){
+  if(!GIO_URL || !GIO_KEY) return null;
+  const r = await fetch(GIO_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body: JSON.stringify(Object.assign({chiave: GIO_KEY}, corpo))});
+  return r.json();
 }
+function mostraStato(t){ const el = document.getElementById('statoOnline'); if(el) el.textContent = t; }
+let sincronizzando = false;
+async function sincronizza(){
+  if(!GIO_URL){ mostraStato('Punti solo su questo telefono'); return; }
+  if(sincronizzando) return; sincronizzando = true;
+  try{
+    const r = await fetch(GIO_URL + (GIO_URL.includes('?') ? '&' : '?') + 'azione=punti&_=' + Date.now());
+    const j = await r.json();
+    if(!j.ok) throw new Error('risposta');
+    const remoti = (j.punti || []).map(x=>Object.assign({}, x, {online:true}));
+    const rts = new Set(remoti.map(x=>x.ts));
+    const prossimi = remoti.slice();
+    let errori = 0;
+    for(const x of SCORE_LOG){
+      if(rts.has(x.ts)) continue;
+      if(x.online) continue;                 // era online e qualcuno l'ha tolta
+      if(GIO_KEY){
+        try{
+          const a = await remoto({azione:'aggiungi', punto:{ts:x.ts, game:x.game, points:x.points, da:x.da||'app'}});
+          if(a && a.ok) prossimi.push(Object.assign({}, x, {online:true})); else { prossimi.push(x); errori++; }
+        }catch(e){ prossimi.push(x); errori++; }
+      } else prossimi.push(x);
+    }
+    const prima = JSON.stringify(SCORE_LOG.map(x=>x.ts).sort());
+    SCORE_LOG = prossimi;
+    saveScoreLog(SCORE_LOG);
+    if(prima !== JSON.stringify(SCORE_LOG.map(x=>x.ts).sort()) &&
+       document.getElementById('scoreScreen').classList.contains('show')) renderScores();
+    mostraStato(errori ? 'Online, ma alcuni punti non sono partiti (controlla il codice)'
+      : (GIO_KEY ? '● Online: i punti sono condivisi' : '● Online in sola lettura (manca il codice per scrivere)'));
+  }catch(e){ mostraStato('Senza collegamento: vedi i punti già scaricati, quelli nuovi partono appena torna la rete'); }
+  sincronizzando = false;
+}
+document.getElementById('onlineBtn').onclick = ()=>{
+  const u = prompt('Indirizzo dello script dei punti (lascia vuoto per usare solo questo telefono):', GIO_URL);
+  if(u === null) return;
+  GIO_URL = u.trim(); store.set('gio_url', GIO_URL);
+  if(GIO_URL){
+    const k = prompt('Codice per inserire i punti (vuoto = solo lettura):', GIO_KEY);
+    if(k !== null){ GIO_KEY = k.trim(); store.set('gio_key', GIO_KEY); }
+  }
+  sincronizza();
+};
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+sincronizza();
+setInterval(()=>{ if(!document.hidden) sincronizza(); }, 8000);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) sincronizza(); });
 render();
 </script>
 

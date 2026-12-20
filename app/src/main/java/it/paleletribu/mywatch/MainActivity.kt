@@ -144,6 +144,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         Bilancia.avvia(this)
+        Partite.inviaCoda(this)
         invia()
     }
 
@@ -153,6 +154,7 @@ class MainActivity : ComponentActivity() {
         // Giocatorio e segnapunti dell'orologio
         when (m.optString("cmd")) {
             "gioco" -> { Partite.impostaGioco(this, m.optString("titolo")); return }
+            "online" -> { Partite.impostaOnline(this, m.optString("url"), m.optString("chiave")); Partite.inviaCoda(this); return }
             "partiteOk" -> {
                 val a = m.optJSONArray("ts") ?: return
                 Partite.togli(this, (0 until a.length()).map { a.getLong(it) }.toSet()); return
@@ -160,7 +162,8 @@ class MainActivity : ComponentActivity() {
             "partite" -> {
                 try {
                     risposta?.postMessage(JSONObject().put("tipo", "partite")
-                        .put("gioco", Partite.gioco(this)).put("lista", Partite.coda(this)).toString())
+                        .put("gioco", Partite.gioco(this)).put("attesa", Partite.coda(this).length())
+                        .put("url", Partite.url(this)).put("ok", Partite.chiave(this).isNotEmpty()).toString())
                 } catch (_: Throwable) { }
                 return
             }

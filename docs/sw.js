@@ -1,7 +1,7 @@
 // Prima la rete (così arrivano gli aggiornamenti), senza rete la copia salvata
 const C = 'mywatch';
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'app.js'])));
+  e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'app.js', 'giocatorio.html', 'giochi.html'])));
   self.skipWaiting();
 });
 self.addEventListener('fetch', e => {
