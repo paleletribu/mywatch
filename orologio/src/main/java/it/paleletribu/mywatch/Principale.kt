@@ -34,7 +34,7 @@ class Principale : Activity() {
             setBackgroundColor(Color.BLACK)
             setPadding(Stile.dp(c, 22), Stile.dp(c, 40), Stile.dp(c, 22), Stile.dp(c, 56))
         }
-        stato = Stile.nota(this, "Mk 44")
+        stato = Stile.nota(this, "Mk 45")
         cerchio = Cerchio(this).apply { visibility = View.GONE }
 
         col.addView(Stile.titolo(this, "WatchP"))
@@ -49,6 +49,12 @@ class Principale : Activity() {
         })
         col.addView(Stile.tasto(this, "Telefoni visti") {
             sicuro { Collegamento.vedi(c) { stato.text = it } }
+        })
+        col.addView(Stile.tasto(this, "Chiudi app in background") {
+            sicuro { stato.text = "Chiudo…"; Pulizia.chiudi(c) { stato.text = it } }
+        })
+        col.addView(Stile.tasto(this, "Risparmio batteria") {
+            sicuro { Pulizia.risparmio(c) { stato.text = it } }
         })
         col.addView(Stile.tasto(this, "Aggiorna app") {
             sicuro { Aggiornamento.avvia(c) }
