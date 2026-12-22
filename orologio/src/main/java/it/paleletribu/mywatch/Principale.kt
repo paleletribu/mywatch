@@ -71,6 +71,7 @@ class Principale : Activity() {
             Voce("🏆", "Segnapunti") { sicuro { startActivity(Intent(c, Segnapunti::class.java)) } },
             Voce("⚖", "Peso") { sicuro { startActivity(Intent(c, PesoOrologio::class.java)) } },
             Voce("📱", "Telefoni visti") { sicuro { Collegamento.vedi(c) { stato.text = it } } },
+            Voce("⚡", "Ottimizza") { sicuro { Pulizia.ottimizza(this) { stato.text = it } } },
             Voce("🧹", "Chiudi app in background") { sicuro { stato.text = "Chiudo…"; Pulizia.chiudi(c) { stato.text = it } } },
             Voce("🔋", "Risparmio batteria") { sicuro { Pulizia.risparmio(c) { stato.text = it } } },
             Voce("⬆", "Aggiorna app") { sicuro { Aggiornamento.avvia(c) } },
@@ -97,7 +98,7 @@ class Principale : Activity() {
             }
         }
         mostraTrova(cercando)
-        colonna.addView(Stile.nota(this, "Mk 64"))
+        colonna.addView(Stile.nota(this, "Mk 65"))
     }
 
     override fun onGenericMotionEvent(e: android.view.MotionEvent): Boolean =

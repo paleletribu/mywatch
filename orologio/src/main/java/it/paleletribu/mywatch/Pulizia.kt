@@ -51,4 +51,23 @@ object Pulizia {
                 ". Su questo orologio la pagina non si apre da qui: cerca «Risparmio energetico» nelle Impostazioni.")
         }
     }
+
+    // Un solo tasto: chiude le app in background, libera memoria e dice come sta la batteria.
+    fun ottimizza(a: Activity, esito: (String) -> Unit) {
+        val prima = libera(a)
+        val liv = a.getSystemService(BatteryManager::class.java)
+            .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        val saver = a.getSystemService(PowerManager::class.java).isPowerSaveMode
+        esito("Ottimizzo…")
+        chiudi(a) { }
+        Handler(Looper.getMainLooper()).postDelayed({
+            val dopo = libera(a)
+            val consiglio = when {
+                liv <= 20 && !saver -> " Batteria bassa: accendi il Risparmio energetico."
+                saver -> " Risparmio energetico acceso."
+                else -> ""
+            }
+            esito("Fatto. Memoria libera $prima → $dopo MB. Batteria $liv%.$consiglio")
+        }, 2000)
+    }
 }
