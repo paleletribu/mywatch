@@ -204,6 +204,9 @@
 
 <div class="score-screen" id="scoreScreen">
   <div class="score-back" id="scoreBack">← Torna ai giochi</div>
+  <select id="gruppoSel" style="width:100%;margin:8px 0;padding:10px;border-radius:10px;font-size:1rem">
+    <option value="">Tutti i gruppi</option><option>Elementari bambine</option><option>Medie bambine</option>
+    <option>Elementari maschi</option><option>Medie maschi</option></select>
   <div class="score-cards" id="scoreCards"></div>
   <div class="score-log-title">Punti per gioco</div>
   <div id="scoreLog"></div>
@@ -343,9 +346,11 @@ function resizeImageFile(file, maxDim){
   });
 }
 
+function gruppoScelto(){ try{ return localStorage.getItem('gio_gruppo') || ''; }catch(e){ return ''; } }
 function scoreTotals(){
   const t = {Gialla:0, Blu:0, Rossa:0, Verde:0};
-  SCORE_LOG.forEach(entry=>{
+  const g = gruppoScelto();
+  SCORE_LOG.filter(e=>!g || e.gruppo===g).forEach(entry=>{
     TEAMS.forEach(team=> t[team] += (entry.points[team]||0));
   });
   return t;
@@ -568,7 +573,7 @@ function render(){
       const p = getPending(gid);
       const total = TEAMS.reduce((s,t)=>s+Math.abs(p[t]),0);
       if(total === 0){ showToast('Inserisci almeno un punto prima di salvare'); return; }
-      SCORE_LOG.push({ game: gid, points: {...p}, ts: Date.now() });
+      SCORE_LOG.push({ game: gid, points: {...p}, ts: Date.now(), gruppo: gruppoScelto() });
       saveScoreLog(SCORE_LOG);
       pendingScores[gid] = {Gialla:0,Blu:0,Rossa:0,Verde:0};
       showToast('🏆 Punti salvati per "' + gid + '"');
@@ -604,6 +609,8 @@ function render(){
 }
 
 function renderScores(){
+  const gs = document.getElementById('gruppoSel');
+  if(gs){ gs.value = gruppoScelto(); gs.onchange = ()=>{ try{ localStorage.setItem('gio_gruppo', gs.value); }catch(e){} renderScores(); }; }
   const totals = scoreTotals();
   const maxScore = Math.max(...TEAMS.map(t=>totals[t]));
   const cardsEl = document.getElementById('scoreCards');
@@ -620,11 +627,11 @@ function renderScores(){
     logEl.innerHTML = '<div class="score-log-empty">Nessun punteggio salvato ancora. Apri un gioco nella lista e usa "Salva punteggio".</div>';
     return;
   }
-  const sorted = [...SCORE_LOG].sort((a,b)=>b.ts-a.ts);
+  const sorted = SCORE_LOG.filter(e=>!gruppoScelto() || e.gruppo===gruppoScelto()).sort((a,b)=>b.ts-a.ts);
   logEl.innerHTML = sorted.map(entry=>`
     <div class="score-log-item" data-ts="${entry.ts}">
       <div>
-        <div class="glabel">${entry.game}</div>
+        <div class="glabel">${entry.game}${entry.gruppo ? ' · ' + entry.gruppo : ''}</div>
         <div class="gpoints">
           ${TEAMS.filter(t=>entry.points[t]).map(t=>`<span style="background:${teamColor(t)}">${t} ${entry.points[t]>0?'+':''}${entry.points[t]}</span>`).join('')}
         </div>
@@ -856,7 +863,7 @@ async function sincronizza(){
       if(x.online) continue;                 // era online e qualcuno l'ha tolta
       if(GIO_KEY){
         try{
-          const a = await remoto({azione:'aggiungi', punto:{ts:x.ts, game:x.game, points:x.points, da:x.da||'app'}});
+          const a = await remoto({azione:'aggiungi', punto:{ts:x.ts, game:x.game, points:x.points, da:x.da||'app', gruppo:x.gruppo||''}});
           if(a && a.ok) prossimi.push(Object.assign({}, x, {online:true})); else { prossimi.push(x); errori++; }
         }catch(e){ prossimi.push(x); errori++; }
       } else prossimi.push(x);

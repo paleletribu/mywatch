@@ -30,6 +30,10 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
     private var punti = intArrayOf(10, 7, 5, 3)
     private val ordine = mutableListOf<Int>()
     private var gioco = ""
+    private val GRUPPI = arrayOf("Elementari bambine", "Medie bambine", "Elementari maschi", "Medie maschi")
+    private val GRUPPI_BREVI = arrayOf("Elem. bambine", "Medie bambine", "Elem. maschi", "Medie maschi")
+    private var gruppo = 0
+    private val chipGruppi = arrayOfNulls<TextView>(4)
     private lateinit var stato: TextView
     private lateinit var vista: Quadrante
     private var menu: ScrollView? = null
@@ -101,19 +105,19 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             }
             // gioco lungo il bordo in alto, Mk lungo il bordo in basso
             p.style = Paint.Style.FILL; p.typeface = android.graphics.Typeface.DEFAULT_BOLD
-            p.color = Color.WHITE; p.textAlign = Paint.Align.CENTER; p.textSize = w * 0.05f
+            p.color = Color.WHITE; p.textAlign = Paint.Align.LEFT; p.textSize = w * 0.05f
             val nome = if (gioco.isEmpty()) "Nessun gioco scelto" else if (gioco.length > 30) gioco.take(29) + "…" else gioco
             val rt = w / 2 - w * 0.085f
             val alto = Path().apply { addArc(RectF(w / 2 - rt, h / 2 - rt, w / 2 + rt, h / 2 + rt), 180f, 180f) }
-            cv.drawTextOnPath(nome, alto, Math.PI.toFloat() * rt / 2f, 0f, p)
+            cv.drawTextOnPath(nome, alto, (Math.PI.toFloat() * rt - p.measureText(nome)) / 2f, 0f, p)
             val rb = w / 2 - w * 0.03f
             val basso = Path().apply { addArc(RectF(w / 2 - rb, h / 2 - rb, w / 2 + rb, h / 2 + rb), 180f, -180f) }
-            val mk = messaggio
-            p.textSize = w * (if (messaggio.isEmpty()) 0.04f else 0.048f)
-            p.color = if (messaggio.isEmpty()) Color.parseColor("#CCFFFFFF") else Color.WHITE
+            val mk = if (messaggio.isEmpty()) GRUPPI[gruppo] else messaggio
+            p.textSize = w * 0.048f
+            p.color = if (messaggio.isEmpty()) Stile.VERDE else Color.WHITE
             val utile = Math.PI.toFloat() * rb * 0.9f
             if (p.measureText(mk) > utile) p.textSize = p.textSize * utile / p.measureText(mk)
-            if (mk.isNotEmpty()) cv.drawTextOnPath(mk, basso, Math.PI.toFloat() * rb / 2f, 0f, p)
+            cv.drawTextOnPath(mk, basso, (Math.PI.toFloat() * rb - p.measureText(mk)) / 2f, 0f, p)
             // cerchietto centrale
             p.color = Color.parseColor("#10151C"); cv.drawCircle(w / 2, h / 2, centro(), p)
             p.style = Paint.Style.STROKE; p.strokeWidth = 5f; p.color = Stile.VERDE
@@ -144,6 +148,7 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
         try {
             getSharedPreferences("watchp", MODE_PRIVATE).getString("punti", null)?.split(",")
                 ?.map { it.trim().toInt() }?.takeIf { it.size == 4 }?.let { punti = it.toIntArray() }
+            gruppo = getSharedPreferences("watchp", MODE_PRIVATE).getInt("gruppo", 0).coerceIn(0, 3)
         } catch (_: Throwable) { }
         val radice = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         vista = Quadrante(this)
@@ -156,6 +161,26 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
         }
         col.addView(Stile.titolo(this, "Punti per posto"))
         col.addView(Stile.nota(this, "Scorri a destra per tornare"))
+        col.addView(Stile.nota(this, "Gruppo di squadre"))
+        for (r in 0..1) {
+            val riga = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+            for (k in 0..1) {
+                val i = r * 2 + k
+                val t = TextView(this).apply {
+                    gravity = Gravity.CENTER; textSize = 12f; text = GRUPPI_BREVI[i]
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    layoutParams = LinearLayout.LayoutParams(Stile.dp(c, 84), Stile.dp(c, 34)).apply { setMargins(3, 3, 3, 3) }
+                    setOnClickListener {
+                        gruppo = i
+                        getSharedPreferences("watchp", MODE_PRIVATE).edit().putInt("gruppo", i).apply()
+                        aggiornaMenu(); vista.invalidate()
+                    }
+                }
+                chipGruppi[i] = t; riga.addView(t)
+            }
+            col.addView(riga)
+        }
+        col.addView(Stile.nota(this, "Posto in classifica"))
         // Posti 1°–4° come bollini: tocca per sceglierne uno, poi gira la rotella (o trascina sul disco)
         val bollini = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         for (i in 0..3) {
@@ -227,6 +252,12 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
                 setColor(if (i == scelto) Stile.VERDE else Color.parseColor("#2A323C"))
             }
         }
+        for (i in 0..3) chipGruppi[i]?.apply {
+            setTextColor(if (i == gruppo) Color.BLACK else Color.WHITE)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 40f; setColor(if (i == gruppo) Stile.VERDE else Color.parseColor("#2A323C"))
+            }
+        }
         disco?.invalidate()
     }
 
@@ -274,7 +305,7 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
         val p = JSONObject()
         for (s in 0..3) { val pos = ordine.indexOf(s); p.put(squadre[s], if (pos < 0) 0 else punti[pos]) }
         val m = JSONObject().put("game", if (gioco.isEmpty()) "Partita" else gioco)
-            .put("points", p).put("ts", System.currentTimeMillis())
+            .put("points", p).put("group", GRUPPI[gruppo]).put("ts", System.currentTimeMillis())
         stato.text = "Mando i punti…"
         try {
             Collegamento.manda(this, "/partita", m.toString()) { r ->

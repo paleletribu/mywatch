@@ -7,7 +7,7 @@ const NOME_FOGLIO = 'Punti';
 function foglio_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let f = ss.getSheetByName(NOME_FOGLIO);
-  if (!f) { f = ss.insertSheet(NOME_FOGLIO); f.appendRow(['ts', 'gioco', 'Gialla', 'Blu', 'Rossa', 'Verde', 'da']); }
+  if (!f) { f = ss.insertSheet(NOME_FOGLIO); f.appendRow(['ts', 'gioco', 'Gialla', 'Blu', 'Rossa', 'Verde', 'da', 'gruppo']); }
   return f;
 }
 function risposta_(o) {
@@ -18,7 +18,8 @@ function doGet(e) {
   const punti = v.filter(r => r[0] !== '').map(r => ({
     ts: Number(r[0]), game: String(r[1]),
     points: { Gialla: Number(r[2]) || 0, Blu: Number(r[3]) || 0, Rossa: Number(r[4]) || 0, Verde: Number(r[5]) || 0 },
-    da: String(r[6] || '')
+    da: String(r[6] || ''),
+    gruppo: String(r[7] || '')
   }));
   return risposta_({ ok: true, punti: punti });
 }
@@ -33,7 +34,8 @@ function doPost(e) {
     const trova = ts => { for (let i = 1; i < dati.length; i++) if (Number(dati[i][0]) === Number(ts)) return i + 1; return 0; };
     if (d.azione === 'aggiungi') {
       const p = d.punto;
-      if (!trova(p.ts)) f.appendRow([Number(p.ts), p.game, p.points.Gialla || 0, p.points.Blu || 0, p.points.Rossa || 0, p.points.Verde || 0, p.da || '']);
+      if (!trova(p.ts)) f.appendRow([Number(p.ts), p.game, p.points.Gialla || 0, p.points.Blu || 0, p.points.Rossa || 0, p.points.Verde || 0, p.da || '', p.gruppo || '']);
+      if (!f.getRange(1, 8).getValue()) f.getRange(1, 8).setValue('gruppo');
       return risposta_({ ok: true });
     }
     if (d.azione === 'elimina') { const r = trova(d.ts); if (r) f.deleteRow(r); return risposta_({ ok: true }); }

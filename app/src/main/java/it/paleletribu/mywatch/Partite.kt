@@ -24,7 +24,8 @@ object Partite {
                     try {
                         val corpo = JSONObject().put("chiave", k).put("azione", "aggiungi")
                             .put("punto", JSONObject().put("ts", p.getLong("ts")).put("game", p.optString("game", "Partita"))
-                                .put("points", p.getJSONObject("points")).put("da", "orologio"))
+                                .put("points", p.getJSONObject("points")).put("da", "orologio")
+                                .put("gruppo", p.optString("group", "")))
                         val h = java.net.URL(u).openConnection() as java.net.HttpURLConnection
                         h.requestMethod = "POST"; h.doOutput = true; h.instanceFollowRedirects = true
                         h.connectTimeout = 20000; h.readTimeout = 30000
