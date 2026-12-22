@@ -91,14 +91,14 @@ class Anello(c: Context, private val voci: MutableList<Voce>, private val etiche
 
     private val aggancia = Runnable {
         val da = pos; val a = Math.round(pos).toFloat()
-        ValueAnimator.ofFloat(da, a).apply { duration = 160; addUpdateListener { pos = it.animatedValue as Float; invalidate() }; start() }
+        ValueAnimator.ofFloat(da, a).apply { duration = 110; addUpdateListener { pos = it.animatedValue as Float; invalidate() }; start() }
     }
-    private fun programmaAggancio() { h.removeCallbacks(aggancia); h.postDelayed(aggancia, 220) }
+    private fun programmaAggancio() { h.removeCallbacks(aggancia); h.postDelayed(aggancia, 150) }
 
     fun rotella(e: MotionEvent): Boolean {
         if (e.action != MotionEvent.ACTION_SCROLL || !e.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER)) return false
         val v = e.getAxisValue(MotionEvent.AXIS_SCROLL).coerceIn(-1f, 1f)
-        pos += -v * 0.25f; cambiato(); programmaAggancio()
+        pos += -v * 0.7f; cambiato(); programmaAggancio()
         return true
     }
 

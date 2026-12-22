@@ -107,13 +107,13 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             p.style = Paint.Style.FILL; p.typeface = android.graphics.Typeface.DEFAULT_BOLD
             p.color = Color.WHITE; p.textAlign = Paint.Align.LEFT; p.textSize = w * 0.05f
             val nome = if (gioco.isEmpty()) "Nessun gioco scelto" else if (gioco.length > 30) gioco.take(29) + "…" else gioco
-            val rt = w / 2 - w * 0.085f
+            val rt = w / 2 - w * 0.095f
             val alto = Path().apply { addArc(RectF(w / 2 - rt, h / 2 - rt, w / 2 + rt, h / 2 + rt), 180f, 180f) }
             cv.drawTextOnPath(nome, alto, (Math.PI.toFloat() * rt - p.measureText(nome)) / 2f, 0f, p)
-            val rb = w / 2 - w * 0.03f
+            val rb = w / 2 - w * 0.075f
             val basso = Path().apply { addArc(RectF(w / 2 - rb, h / 2 - rb, w / 2 + rb, h / 2 + rb), 180f, -180f) }
             val mk = if (messaggio.isEmpty()) GRUPPI[gruppo] else messaggio
-            p.textSize = w * 0.048f
+            p.textSize = w * 0.056f
             p.color = if (messaggio.isEmpty()) Stile.VERDE else Color.WHITE
             val utile = Math.PI.toFloat() * rb * 0.9f
             if (p.measureText(mk) > utile) p.textSize = p.textSize * utile / p.measureText(mk)
@@ -124,13 +124,10 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             cv.drawCircle(w / 2, h / 2, centro(), p)
             p.style = Paint.Style.FILL; p.color = if (ordine.isEmpty()) Stile.GRIGIO else Stile.VERDE
             p.typeface = android.graphics.Typeface.DEFAULT_BOLD
-            // nel cerchio: il gruppo (due righe) e sotto «Invia»
-            val parti = GRUPPI_BREVI[gruppo].split(" ")
-            p.textSize = w * 0.042f; p.color = Color.WHITE
-            cv.drawText(parti[0], w / 2, h / 2 - p.textSize * 0.9f, p)
-            cv.drawText(parti.drop(1).joinToString(" "), w / 2, h / 2 + p.textSize * 0.1f, p)
-            p.textSize = w * 0.06f; p.color = if (ordine.isEmpty()) Stile.GRIGIO else Stile.VERDE
-            cv.drawText(if (ordine.isEmpty()) "⋯" else "Invia", w / 2, h / 2 + p.textSize * 1.45f, p)
+            // nel cerchio solo «Invia» (o i puntini se non c'è ancora un ordine), centrato
+            p.textAlign = Paint.Align.CENTER
+            p.textSize = w * (if (ordine.isEmpty()) 0.09f else 0.075f); p.color = if (ordine.isEmpty()) Stile.GRIGIO else Stile.VERDE
+            cv.drawText(if (ordine.isEmpty()) "⋯" else "Invia", w / 2, h / 2 + p.textSize / 3, p)
         }
     }
 
@@ -166,41 +163,26 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             setPadding(Stile.dp(c, 52), Stile.dp(c, 46), Stile.dp(c, 52), Stile.dp(c, 56))
         }
         col.addView(Stile.titolo(this, "Punti per posto"))
-        col.addView(Stile.nota(this, "Scorri a destra per tornare"))
         col.addView(Stile.nota(this, "Gruppo di squadre"))
-        for (r in 0..1) {
-            val riga = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-            for (k in 0..1) {
-                val i = r * 2 + k
-                val t = TextView(this).apply {
-                    gravity = Gravity.CENTER; textSize = 10f; text = GRUPPI_BREVI[i]
-                    typeface = android.graphics.Typeface.DEFAULT_BOLD
-                    layoutParams = LinearLayout.LayoutParams(Stile.dp(c, 62), Stile.dp(c, 32)).apply { setMargins(3, 3, 3, 3) }
-                    setOnClickListener {
-                        gruppo = i
-                        getSharedPreferences("watchp", MODE_PRIVATE).edit().putInt("gruppo", i).apply()
-                        aggiornaMenu(); vista.invalidate()
-                    }
-                }
-                chipGruppi[i] = t; riga.addView(t)
-            }
-            col.addView(riga)
+        fun pillola(testo: String, az: () -> Unit) = TextView(this).apply {
+            gravity = Gravity.CENTER; textSize = 12f; text = testo
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            layoutParams = LinearLayout.LayoutParams(-1, Stile.dp(c, 38)).apply { setMargins(0, 3, 0, 3) }
+            setOnClickListener { az() }
         }
-        col.addView(Stile.nota(this, "Posto in classifica"))
-        // Posti 1°–4° come bollini: tocca per sceglierne uno, poi gira la rotella (o trascina sul disco)
-        val bollini = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         for (i in 0..3) {
-            val t = TextView(this).apply {
-                gravity = Gravity.CENTER; textSize = 11f; typeface = android.graphics.Typeface.DEFAULT_BOLD
-                layoutParams = LinearLayout.LayoutParams(Stile.dp(c, 34), Stile.dp(c, 34)).apply { setMargins(3, 3, 3, 3) }
-                setOnClickListener { scelto = i; aggiornaMenu() }
+            val t = pillola(GRUPPI[i]) {
+                gruppo = i
+                getSharedPreferences("watchp", MODE_PRIVATE).edit().putInt("gruppo", i).apply()
+                aggiornaMenu(); vista.invalidate()
             }
-            valori[i] = t; bollini.addView(t)
+            chipGruppi[i] = t; col.addView(t)
         }
-        col.addView(bollini)
-        disco = Disco(this)
-        col.addView(disco, LinearLayout.LayoutParams(Stile.dp(c, 120), Stile.dp(c, 120)).apply { setMargins(0, 6, 0, 6) })
-        col.addView(Stile.nota(this, "Gira la rotella o trascina sul disco"))
+        col.addView(Stile.nota(this, "Punti per posto: tocca per cambiarli"))
+        for (i in 0..3) {
+            val t = pillola("") { apriEditor(i) }
+            valori[i] = t; col.addView(t)
+        }
         col.addView(Stile.tasto(this, "Fatto", true) { menu?.visibility = View.GONE })
         menu = object : ScrollView(this) {
             private var xd = 0f; private var yd = 0f
@@ -214,6 +196,18 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             }
         }.apply { setBackgroundColor(Color.parseColor("#F2000000")); visibility = View.GONE; addView(col) }
         radice.addView(menu, FrameLayout.LayoutParams(-1, -1))
+        // Cambio dei punti di un posto: gira la rotella per salire e scendere
+        val ed = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor("#F2000000")); visibility = View.GONE
+            setPadding(Stile.dp(c, 50), Stile.dp(c, 40), Stile.dp(c, 50), Stile.dp(c, 40))
+        }
+        disco = Disco(this)
+        ed.addView(disco, LinearLayout.LayoutParams(Stile.dp(c, 130), Stile.dp(c, 130)).apply { setMargins(0, 0, 0, 6) })
+        ed.addView(Stile.nota(this, "Gira la rotella"))
+        ed.addView(Stile.tasto(this, "Fatto", true) { editor?.visibility = View.GONE })
+        editor = ed
+        radice.addView(ed, FrameLayout.LayoutParams(-1, -1))
         setContentView(radice)
         stato = TextView(this).apply {
             addTextChangedListener(object : android.text.TextWatcher {
@@ -227,16 +221,17 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
     }
 
     override fun onGenericMotionEvent(e: MotionEvent): Boolean {
-        if (menu?.visibility == View.VISIBLE && e.action == MotionEvent.ACTION_SCROLL &&
-            e.isFromSource(android.view.InputDevice.SOURCE_ROTARY_ENCODER)) {
-            // meno sensibile: un punto ogni 4 scatti, nella stessa direzione
+        val rotella = e.action == MotionEvent.ACTION_SCROLL && e.isFromSource(android.view.InputDevice.SOURCE_ROTARY_ENCODER)
+        if (rotella && editor?.visibility == View.VISIBLE) {
+            // dentro il posto scelto: un punto ogni 2 scatti, nella stessa direzione
             val dir = if (e.getAxisValue(MotionEvent.AXIS_SCROLL) < 0) 1 else -1
             val adesso = System.currentTimeMillis()
             if (dir != scattiDir || adesso - ultimoScatto > 500) scatti = 0
             scattiDir = dir; ultimoScatto = adesso
-            if (++scatti >= 4) { scatti = 0; cambia(scelto, dir) }
+            if (++scatti >= 2) { scatti = 0; cambia(scelto, dir) }
             return true
         }
+        if (rotella && menu?.visibility == View.VISIBLE && Rotella.scorri(e, menu)) return true
         return super.onGenericMotionEvent(e)
     }
 
@@ -256,23 +251,22 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
 
     private fun aggiornaMenu() {
         for (i in 0..3) valori[i]?.apply {
-            text = "${i + 1}°"
-            setTextColor(if (i == scelto) Color.BLACK else Color.WHITE)
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(if (i == scelto) Stile.VERDE else Color.parseColor("#2A323C"))
-            }
+            text = "${i + 1}° posto  ·  ${punti[i]}"
+            setTextColor(Color.WHITE)
+            background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 60f; setColor(Color.parseColor("#2A323C")) }
         }
         for (i in 0..3) chipGruppi[i]?.apply {
             setTextColor(if (i == gruppo) Color.BLACK else Color.WHITE)
             background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = 40f; setColor(if (i == gruppo) Stile.VERDE else Color.parseColor("#2A323C"))
+                cornerRadius = 60f; setColor(if (i == gruppo) Stile.VERDE else Color.parseColor("#2A323C"))
             }
         }
         disco?.invalidate()
     }
 
     private var scelto = 0
+    private var editor: LinearLayout? = null
+    private fun apriEditor(i: Int) { scelto = i; scatti = 0; disco?.invalidate(); editor?.visibility = View.VISIBLE }
     private var scatti = 0
     private var scattiDir = 0
     private var ultimoScatto = 0L
@@ -299,7 +293,7 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             p.typeface = android.graphics.Typeface.DEFAULT_BOLD; p.textSize = w * 0.30f
             cv.drawText("${punti[scelto]}", w / 2, w / 2 + p.textSize * 0.15f, p)
             p.textSize = w * 0.10f; p.color = Stile.VERDE
-            cv.drawText("${scelto + 1}° posto", w / 2, w / 2 + w * 0.30f, p)
+            cv.drawText("${scelto + 1}° posto", w / 2, w / 2 + w * 0.32f, p)
         }
         override fun onTouchEvent(e: MotionEvent): Boolean {
             when (e.actionMasked) {
@@ -332,7 +326,8 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
     }
 
     override fun onBackPressed() {
-        if (menu?.visibility == View.VISIBLE) menu?.visibility = View.GONE else super.onBackPressed()
+        if (editor?.visibility == View.VISIBLE) editor?.visibility = View.GONE
+        else if (menu?.visibility == View.VISIBLE) menu?.visibility = View.GONE else super.onBackPressed()
     }
 
     override fun onResume() {
