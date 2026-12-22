@@ -123,8 +123,14 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             p.style = Paint.Style.STROKE; p.strokeWidth = 5f; p.color = Stile.VERDE
             cv.drawCircle(w / 2, h / 2, centro(), p)
             p.style = Paint.Style.FILL; p.color = if (ordine.isEmpty()) Stile.GRIGIO else Stile.VERDE
-            p.textSize = w * 0.075f; p.typeface = android.graphics.Typeface.DEFAULT_BOLD
-            cv.drawText(if (ordine.isEmpty()) "⋯" else "Invia", w / 2, h / 2 + p.textSize / 3, p)
+            p.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            // nel cerchio: il gruppo (due righe) e sotto «Invia»
+            val parti = GRUPPI_BREVI[gruppo].split(" ")
+            p.textSize = w * 0.042f; p.color = Color.WHITE
+            cv.drawText(parti[0], w / 2, h / 2 - p.textSize * 0.9f, p)
+            cv.drawText(parti.drop(1).joinToString(" "), w / 2, h / 2 + p.textSize * 0.1f, p)
+            p.textSize = w * 0.06f; p.color = if (ordine.isEmpty()) Stile.GRIGIO else Stile.VERDE
+            cv.drawText(if (ordine.isEmpty()) "⋯" else "Invia", w / 2, h / 2 + p.textSize * 1.45f, p)
         }
     }
 
