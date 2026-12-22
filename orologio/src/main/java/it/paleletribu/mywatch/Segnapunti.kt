@@ -155,18 +155,21 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             setPadding(Stile.dp(c, 30), Stile.dp(c, 36), Stile.dp(c, 30), Stile.dp(c, 44))
         }
         col.addView(Stile.titolo(this, "Punti per posto"))
-        col.addView(Stile.nota(this, "Scorri a sinistra per tornare"))
+        col.addView(Stile.nota(this, "Scorri a destra per tornare"))
+        // Posti 1°–4° come bollini: tocca per sceglierne uno, poi gira la rotella (o trascina sul disco)
+        val bollini = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         for (i in 0..3) {
-            val riga = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-            val meno = piccolo("−") { cambia(i, -1) }
-            val v = TextView(this).apply {
-                setTextColor(Color.WHITE); textSize = 16f; gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(Stile.dp(c, 70), ViewGroup.LayoutParams.WRAP_CONTENT)
+            val t = TextView(this).apply {
+                gravity = Gravity.CENTER; textSize = 13f; typeface = android.graphics.Typeface.DEFAULT_BOLD
+                layoutParams = LinearLayout.LayoutParams(Stile.dp(c, 42), Stile.dp(c, 42)).apply { setMargins(4, 4, 4, 4) }
+                setOnClickListener { scelto = i; aggiornaMenu() }
             }
-            valori[i] = v
-            riga.addView(meno); riga.addView(v); riga.addView(piccolo("+") { cambia(i, +1) })
-            col.addView(riga)
+            valori[i] = t; bollini.addView(t)
         }
+        col.addView(bollini)
+        disco = Disco(this)
+        col.addView(disco, LinearLayout.LayoutParams(Stile.dp(c, 150), Stile.dp(c, 150)).apply { setMargins(0, 6, 0, 6) })
+        col.addView(Stile.nota(this, "Gira la rotella o trascina sul disco"))
         col.addView(Stile.tasto(this, "Fatto", true) { menu?.visibility = View.GONE })
         menu = object : ScrollView(this) {
             private var xd = 0f; private var yd = 0f
@@ -192,8 +195,14 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
         stato.text = "Scorri a destra: punti per posto"
     }
 
-    override fun onGenericMotionEvent(e: MotionEvent): Boolean =
-        Rotella.scorri(e, menu) || super.onGenericMotionEvent(e)
+    override fun onGenericMotionEvent(e: MotionEvent): Boolean {
+        if (menu?.visibility == View.VISIBLE && e.action == MotionEvent.ACTION_SCROLL &&
+            e.isFromSource(android.view.InputDevice.SOURCE_ROTARY_ENCODER)) {
+            cambia(scelto, if (e.getAxisValue(MotionEvent.AXIS_SCROLL) < 0) 1 else -1)
+            return true
+        }
+        return super.onGenericMotionEvent(e)
+    }
 
     private fun piccolo(t: String, az: () -> Unit) = Stile.tasto(this, t, false, az).apply {
         textSize = 18f
@@ -209,7 +218,56 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
         aggiornaMenu(); vista.invalidate()
     }
 
-    private fun aggiornaMenu() { for (i in 0..3) valori[i]?.text = "${i + 1}°  ${punti[i]}" }
+    private fun aggiornaMenu() {
+        for (i in 0..3) valori[i]?.apply {
+            text = "${i + 1}°"
+            setTextColor(if (i == scelto) Color.BLACK else Color.WHITE)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(if (i == scelto) Stile.VERDE else Color.parseColor("#2A323C"))
+            }
+        }
+        disco?.invalidate()
+    }
+
+    private var scelto = 0
+    private var disco: Disco? = null
+
+    // Disco rotondo: i tacche girano quando cambia il valore
+    inner class Disco(c: android.content.Context) : View(c) {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        private var yd = 0f; private var resto = 0f
+        override fun onDraw(cv: Canvas) {
+            val w = width.toFloat(); val r = w / 2 - 6f
+            p.style = Paint.Style.FILL; p.color = Color.parseColor("#1B222B"); cv.drawCircle(w / 2, w / 2, r, p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = 5f; p.color = Stile.VERDE; cv.drawCircle(w / 2, w / 2, r, p)
+            cv.save(); cv.rotate(punti[scelto] * 12f, w / 2, w / 2)
+            p.strokeWidth = 4f
+            for (k in 0 until 30) {
+                p.color = if (k % 5 == 0) Color.WHITE else Color.parseColor("#667085")
+                val l = if (k % 5 == 0) 20f else 11f
+                cv.drawLine(w / 2, w / 2 - r + 8f, w / 2, w / 2 - r + 8f + l, p)
+                cv.rotate(12f, w / 2, w / 2)
+            }
+            cv.restore()
+            p.style = Paint.Style.FILL; p.color = Color.WHITE; p.textAlign = Paint.Align.CENTER
+            p.typeface = android.graphics.Typeface.DEFAULT_BOLD; p.textSize = w * 0.30f
+            cv.drawText("${punti[scelto]}", w / 2, w / 2 + p.textSize * 0.15f, p)
+            p.textSize = w * 0.10f; p.color = Stile.VERDE
+            cv.drawText("${scelto + 1}° posto", w / 2, w / 2 + w * 0.30f, p)
+        }
+        override fun onTouchEvent(e: MotionEvent): Boolean {
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { yd = e.y; resto = 0f; parent.requestDisallowInterceptTouchEvent(true) }
+                MotionEvent.ACTION_MOVE -> {
+                    resto += yd - e.y; yd = e.y
+                    val passi = (resto / 18f).toInt()
+                    if (passi != 0) { resto -= passi * 18f; cambia(scelto, passi) }
+                }
+            }
+            return true
+        }
+    }
 
     private fun invia() {
         if (ordine.isEmpty()) { stato.text = "Prima tocca gli spicchi nell'ordine di arrivo"; return }
