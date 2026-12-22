@@ -30,8 +30,7 @@ class Principale : Activity() {
         if (!::tastoTrova.isInitialized) return
         val rosso = Color.parseColor("#FF4D4D")
         if (icone) {
-            if (attivo) Stile.colora(this, tastoTrova, "⏹", rosso, true, tondo = true)
-            else Stile.colora(this, tastoTrova, "📍", Stile.VERDE, true, tondo = true)
+            if (attivo) anello?.aggiorna(0, "⏹", rosso) else anello?.aggiorna(0, "📍", Stile.VERDE)
         } else {
             if (attivo) Stile.colora(this, tastoTrova, "Ferma", rosso, true)
             else Stile.colora(this, tastoTrova, "Trova telefono", Stile.VERDE, true)
@@ -39,6 +38,7 @@ class Principale : Activity() {
     }
 
     private var icone = false
+    private var anello: Anello? = null
     private lateinit var colonna: LinearLayout
 
     private fun vista(a: Boolean) {
@@ -50,7 +50,10 @@ class Principale : Activity() {
     private fun costruisci() {
         val c = this
         colonna.removeAllViews()
-        colonna.addView(Stile.titolo(this, "WatchP"))
+        anello = null
+        colonna.setPadding(if (icone) 0 else Stile.dp(c, 22), if (icone) 0 else Stile.dp(c, 40),
+            if (icone) 0 else Stile.dp(c, 22), if (icone) 0 else Stile.dp(c, 56))
+        if (!icone) colonna.addView(Stile.titolo(this, "WatchP"))
         data class Voce(val icona: String, val testo: String, val primario: Boolean = false, val azione: () -> Unit)
         val trova = {
             sicuro {
@@ -84,25 +87,18 @@ class Principale : Activity() {
                 colonna.addView(t)
             }
         } else {
-            var riga: LinearLayout? = null
-            for ((i, v) in voci.withIndex()) {
-                if (i % 2 == 0) {
-                    riga = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-                    colonna.addView(riga)
-                }
-                val t = Stile.icona(this, v.icona, v.primario, v.azione)
-                t.setOnLongClickListener { stato.text = v.testo; true }
-                t.contentDescription = v.testo
-                if (i == 0) { tastoTrova = t }
-                riga!!.addView(t)
-            }
+            val lato = minOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels)
+            val elementi = voci.map { Anello.Voce(it.icona, it.testo, if (it.primario) Stile.VERDE else Stile.CARTA) }.toMutableList()
+            val an = Anello(this, elementi, "Mk 68") { i -> voci[i].azione() }
+            anello = an
+            colonna.addView(an, LinearLayout.LayoutParams(lato, lato))
         }
         mostraTrova(cercando)
-        colonna.addView(Stile.nota(this, "Mk 67"))
+        if (!icone) colonna.addView(Stile.nota(this, "Mk 68"))
     }
 
     override fun onGenericMotionEvent(e: android.view.MotionEvent): Boolean =
-        Rotella.scorri(e, scroll) || super.onGenericMotionEvent(e)
+        (if (icone) anello?.rotella(e) == true else Rotella.scorri(e, scroll)) || super.onGenericMotionEvent(e)
 
     private fun sicuro(blocco: () -> Unit) {
         try { blocco() } catch (e: Throwable) { stato.text = "Errore: ${e.javaClass.simpleName} ${e.message}" }

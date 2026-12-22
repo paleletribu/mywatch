@@ -157,7 +157,7 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
         // Scelta dei punti per posto (si apre tenendo premuto il centro)
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(Stile.dp(c, 30), Stile.dp(c, 36), Stile.dp(c, 30), Stile.dp(c, 44))
+            setPadding(Stile.dp(c, 52), Stile.dp(c, 46), Stile.dp(c, 52), Stile.dp(c, 56))
         }
         col.addView(Stile.titolo(this, "Punti per posto"))
         col.addView(Stile.nota(this, "Scorri a destra per tornare"))
@@ -167,9 +167,9 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             for (k in 0..1) {
                 val i = r * 2 + k
                 val t = TextView(this).apply {
-                    gravity = Gravity.CENTER; textSize = 12f; text = GRUPPI_BREVI[i]
+                    gravity = Gravity.CENTER; textSize = 10f; text = GRUPPI_BREVI[i]
                     typeface = android.graphics.Typeface.DEFAULT_BOLD
-                    layoutParams = LinearLayout.LayoutParams(Stile.dp(c, 84), Stile.dp(c, 34)).apply { setMargins(3, 3, 3, 3) }
+                    layoutParams = LinearLayout.LayoutParams(Stile.dp(c, 62), Stile.dp(c, 32)).apply { setMargins(3, 3, 3, 3) }
                     setOnClickListener {
                         gruppo = i
                         getSharedPreferences("watchp", MODE_PRIVATE).edit().putInt("gruppo", i).apply()
@@ -185,15 +185,15 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
         val bollini = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         for (i in 0..3) {
             val t = TextView(this).apply {
-                gravity = Gravity.CENTER; textSize = 13f; typeface = android.graphics.Typeface.DEFAULT_BOLD
-                layoutParams = LinearLayout.LayoutParams(Stile.dp(c, 42), Stile.dp(c, 42)).apply { setMargins(4, 4, 4, 4) }
+                gravity = Gravity.CENTER; textSize = 11f; typeface = android.graphics.Typeface.DEFAULT_BOLD
+                layoutParams = LinearLayout.LayoutParams(Stile.dp(c, 34), Stile.dp(c, 34)).apply { setMargins(3, 3, 3, 3) }
                 setOnClickListener { scelto = i; aggiornaMenu() }
             }
             valori[i] = t; bollini.addView(t)
         }
         col.addView(bollini)
         disco = Disco(this)
-        col.addView(disco, LinearLayout.LayoutParams(Stile.dp(c, 150), Stile.dp(c, 150)).apply { setMargins(0, 6, 0, 6) })
+        col.addView(disco, LinearLayout.LayoutParams(Stile.dp(c, 120), Stile.dp(c, 120)).apply { setMargins(0, 6, 0, 6) })
         col.addView(Stile.nota(this, "Gira la rotella o trascina sul disco"))
         col.addView(Stile.tasto(this, "Fatto", true) { menu?.visibility = View.GONE })
         menu = object : ScrollView(this) {
@@ -223,7 +223,12 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
     override fun onGenericMotionEvent(e: MotionEvent): Boolean {
         if (menu?.visibility == View.VISIBLE && e.action == MotionEvent.ACTION_SCROLL &&
             e.isFromSource(android.view.InputDevice.SOURCE_ROTARY_ENCODER)) {
-            cambia(scelto, if (e.getAxisValue(MotionEvent.AXIS_SCROLL) < 0) 1 else -1)
+            // meno sensibile: un punto ogni 4 scatti, nella stessa direzione
+            val dir = if (e.getAxisValue(MotionEvent.AXIS_SCROLL) < 0) 1 else -1
+            val adesso = System.currentTimeMillis()
+            if (dir != scattiDir || adesso - ultimoScatto > 500) scatti = 0
+            scattiDir = dir; ultimoScatto = adesso
+            if (++scatti >= 4) { scatti = 0; cambia(scelto, dir) }
             return true
         }
         return super.onGenericMotionEvent(e)
@@ -262,6 +267,9 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
     }
 
     private var scelto = 0
+    private var scatti = 0
+    private var scattiDir = 0
+    private var ultimoScatto = 0L
     private var disco: Disco? = null
 
     // Disco rotondo: i tacche girano quando cambia il valore
@@ -292,8 +300,8 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
                 MotionEvent.ACTION_DOWN -> { yd = e.y; resto = 0f; parent.requestDisallowInterceptTouchEvent(true) }
                 MotionEvent.ACTION_MOVE -> {
                     resto += yd - e.y; yd = e.y
-                    val passi = (resto / 18f).toInt()
-                    if (passi != 0) { resto -= passi * 18f; cambia(scelto, passi) }
+                    val passi = (resto / 30f).toInt()
+                    if (passi != 0) { resto -= passi * 30f; cambia(scelto, passi) }
                 }
             }
             return true
