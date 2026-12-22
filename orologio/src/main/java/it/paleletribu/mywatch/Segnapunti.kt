@@ -152,9 +152,8 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
         super.onCreate(b)
         val c = this
         try {
-            getSharedPreferences("watchp", MODE_PRIVATE).getString("punti", null)?.split(",")
-                ?.map { it.trim().toInt() }?.takeIf { it.size == 4 }?.let { punti = it.toIntArray() }
             gruppo = getSharedPreferences("watchp", MODE_PRIVATE).getInt("gruppo", 0).coerceIn(0, 3)
+            caricaPunti()
         } catch (_: Throwable) { }
         val radice = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         vista = Quadrante(this)
@@ -178,7 +177,7 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             val t = pillola(GRUPPI[i]) {
                 gruppo = i
                 getSharedPreferences("watchp", MODE_PRIVATE).edit().putInt("gruppo", i).apply()
-                aggiornaMenu(); vista.invalidate()
+                caricaPunti(); aggiornaMenu(); vista.invalidate()
             }
             chipGruppi[i] = t; col.addView(t)
         }
@@ -228,20 +227,6 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             return true
         }
         if (rotella && menu?.visibility == View.VISIBLE && Rotella.scorri(e, menu)) return true
-        if (rotella) {
-            // schermata principale: la rotella cambia il gruppo (E/M rosa o blu), toccando il centro parte l'invio
-            val dir = if (e.getAxisValue(MotionEvent.AXIS_SCROLL) < 0) 1 else -1
-            val adesso = System.currentTimeMillis()
-            if (dir != scattiDir || adesso - ultimoScatto > 500) scatti = 0
-            scattiDir = dir; ultimoScatto = adesso
-            if (++scatti >= 2) {
-                scatti = 0
-                gruppo = (gruppo + dir + 4) % 4
-                getSharedPreferences("watchp", MODE_PRIVATE).edit().putInt("gruppo", gruppo).apply()
-                aggiornaMenu(); vista.invalidate()
-            }
-            return true
-        }
         return super.onGenericMotionEvent(e)
     }
 
@@ -253,9 +238,16 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
 
     private fun apriMenu() { aggiornaMenu(); menu?.visibility = View.VISIBLE; menu?.scrollTo(0, 0) }
 
+    // I punti per posto si ricordano separatamente per ognuno dei quattro gruppi
+    private fun caricaPunti() {
+        val pr = getSharedPreferences("watchp", MODE_PRIVATE)
+        val t = pr.getString("punti_g$gruppo", null) ?: pr.getString("punti", null)
+        punti = try { t!!.split(",").map { it.trim().toInt() }.takeIf { it.size == 4 }!!.toIntArray() } catch (_: Throwable) { intArrayOf(10, 7, 5, 3) }
+    }
+
     private fun cambia(i: Int, d: Int) {
         punti[i] = (punti[i] + d).coerceIn(0, 999)
-        getSharedPreferences("watchp", MODE_PRIVATE).edit().putString("punti", punti.joinToString(",")).apply()
+        getSharedPreferences("watchp", MODE_PRIVATE).edit().putString("punti_g$gruppo", punti.joinToString(",")).apply()
         aggiornaMenu(); vista.invalidate()
     }
 
