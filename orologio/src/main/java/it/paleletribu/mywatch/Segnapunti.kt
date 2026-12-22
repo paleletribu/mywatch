@@ -124,10 +124,13 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             cv.drawCircle(w / 2, h / 2, centro(), p)
             p.style = Paint.Style.FILL; p.color = if (ordine.isEmpty()) Stile.GRIGIO else Stile.VERDE
             p.typeface = android.graphics.Typeface.DEFAULT_BOLD
-            // nel cerchio solo «Invia» (o i puntini se non c'è ancora un ordine), centrato
+            // nel cerchio: sigla del gruppo (E/M, rosa bambine, blu maschi) e sotto «Invia»
             p.textAlign = Paint.Align.CENTER
-            p.textSize = w * (if (ordine.isEmpty()) 0.09f else 0.075f); p.color = if (ordine.isEmpty()) Stile.GRIGIO else Stile.VERDE
-            cv.drawText(if (ordine.isEmpty()) "⋯" else "Invia", w / 2, h / 2 + p.textSize / 3, p)
+            p.color = Color.parseColor(if (gruppo < 2) "#FF6FAE" else "#4DA3FF")
+            p.textSize = w * 0.15f
+            cv.drawText(if (gruppo % 2 == 0) "E" else "M", w / 2, h / 2 + w * 0.035f, p)
+            p.textSize = w * 0.05f; p.color = if (ordine.isEmpty()) Stile.GRIGIO else Stile.VERDE
+            cv.drawText(if (ordine.isEmpty()) "⋯" else "Invia", w / 2, h / 2 + w * 0.115f, p)
         }
     }
 
@@ -225,6 +228,20 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             return true
         }
         if (rotella && menu?.visibility == View.VISIBLE && Rotella.scorri(e, menu)) return true
+        if (rotella) {
+            // schermata principale: la rotella cambia il gruppo (E/M rosa o blu), toccando il centro parte l'invio
+            val dir = if (e.getAxisValue(MotionEvent.AXIS_SCROLL) < 0) 1 else -1
+            val adesso = System.currentTimeMillis()
+            if (dir != scattiDir || adesso - ultimoScatto > 500) scatti = 0
+            scattiDir = dir; ultimoScatto = adesso
+            if (++scatti >= 2) {
+                scatti = 0
+                gruppo = (gruppo + dir + 4) % 4
+                getSharedPreferences("watchp", MODE_PRIVATE).edit().putInt("gruppo", gruppo).apply()
+                aggiornaMenu(); vista.invalidate()
+            }
+            return true
+        }
         return super.onGenericMotionEvent(e)
     }
 
@@ -272,7 +289,7 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
         private val fatto = RectF()
         override fun onDraw(cv: Canvas) {
             val w = width.toFloat(); val h = height.toFloat(); val cx = w / 2; val cy = h / 2
-            val r = minOf(w, h) / 2
+            val r = minOf(w, h) / 2 * 0.94f
             cv.drawColor(Color.BLACK)
             p.style = Paint.Style.FILL; p.color = Color.parseColor("#1B222B"); cv.drawCircle(cx, cy, r - 4f, p)
             p.style = Paint.Style.STROKE; p.strokeWidth = r * 0.03f; p.color = Stile.VERDE; cv.drawCircle(cx, cy, r - r * 0.03f, p)
@@ -298,7 +315,7 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             p.textAlign = Paint.Align.CENTER; p.color = Color.WHITE; p.textSize = r * 0.62f
             cv.drawText("${punti[scelto]}", cx, cy + p.textSize * 0.2f, p)
             // «Fatto»
-            fatto.set(cx - r * 0.34f, cy + r * 0.52f, cx + r * 0.34f, cy + r * 0.76f)
+            fatto.set(cx - r * 0.30f, cy + r * 0.50f, cx + r * 0.30f, cy + r * 0.70f)
             p.color = Stile.VERDE; cv.drawRoundRect(fatto, r * 0.12f, r * 0.12f, p)
             p.color = Color.BLACK; p.textSize = r * 0.14f
             cv.drawText("Fatto", cx, fatto.centerY() + p.textSize * 0.35f, p)
