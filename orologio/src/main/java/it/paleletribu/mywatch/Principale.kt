@@ -30,7 +30,7 @@ class Principale : Activity() {
         if (!::tastoTrova.isInitialized) return
         val rosso = Color.parseColor("#FF4D4D")
         if (icone) {
-            if (attivo) anello?.aggiorna(0, "⏹", rosso) else anello?.aggiorna(0, "📍", Stile.VERDE)
+            if (idxTrova >= 0) { if (attivo) anello?.aggiorna(idxTrova, "⏹", rosso) else anello?.aggiorna(idxTrova, "📍", Stile.VERDE) }
         } else {
             if (attivo) Stile.colora(this, tastoTrova, "Ferma", rosso, true)
             else Stile.colora(this, tastoTrova, "Trova telefono", Stile.VERDE, true)
@@ -39,6 +39,8 @@ class Principale : Activity() {
 
     private var icone = false
     private var anello: Anello? = null
+    private var idxTrova = -1
+    private var ascoltoMenu: Any? = null
     private lateinit var colonna: LinearLayout
 
     private fun vista(a: Boolean) {
@@ -54,7 +56,7 @@ class Principale : Activity() {
         colonna.setPadding(if (icone) 0 else Stile.dp(c, 22), if (icone) 0 else Stile.dp(c, 40),
             if (icone) 0 else Stile.dp(c, 22), if (icone) 0 else Stile.dp(c, 56))
         if (!icone) colonna.addView(Stile.titolo(this, "WatchP"))
-        data class Voce(val icona: String, val testo: String, val primario: Boolean = false, val azione: () -> Unit)
+        data class Voce(val icona: String, val testo: String, val primario: Boolean = false, val azione: () -> Unit) { var id = "" }
         val trova = {
             sicuro {
                 if (!cercando) {
@@ -67,7 +69,7 @@ class Principale : Activity() {
                 }
             }
         }
-        val voci = listOf(
+        val tutte = listOf(
             Voce("📍", "Trova telefono", true) { trova() },
             Voce("⏰", "Sveglie") { sicuro { startActivity(Intent(c, SveglieOrologio::class.java)) } },
             Voce("❤", "Passi e battito") { sicuro { startActivity(Intent(c, SaluteOrologio::class.java)) } },
@@ -80,21 +82,29 @@ class Principale : Activity() {
             Voce("⬆", "Aggiorna app") { sicuro { Aggiornamento.avvia(c) } },
             Voce(if (icone) "Aa" else "🔣", if (icone) "Mostra testi" else "Mostra icone") { vista(!icone) },
         )
+        listOf("trova", "sveglie", "salute", "segnapunti", "peso", "telefoni", "ottimizza", "chiudi", "risparmio", "aggiorna", "vista")
+            .forEachIndexed { k, id -> tutte[k].id = id }
+        // Ordine e voci nascoste scelti sul telefono (il tasto icone/testi resta sempre in fondo)
+        val ord = MenuConfig.ordine(this); val nasc = MenuConfig.nascosti(this)
+        val scelte = tutte.filter { it.id == "vista" || it.id !in nasc }
+        val voci = if (ord.isEmpty()) scelte else
+            scelte.filter { it.id != "vista" }.sortedBy { v -> ord.indexOf(v.id).let { if (it < 0) 999 else it } } + scelte.filter { it.id == "vista" }
+        idxTrova = voci.indexOfFirst { it.id == "trova" }
         if (!icone) {
             for ((i, v) in voci.withIndex()) {
                 val t = Stile.tasto(this, v.testo, primario = v.primario, azione = v.azione)
-                if (i == 0) { tastoTrova = t }
+                if (v.id == "trova") { tastoTrova = t }
                 colonna.addView(t)
             }
         } else {
             val lato = minOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels)
             val elementi = voci.map { Anello.Voce(it.icona, it.testo, if (it.primario) Stile.VERDE else Stile.CARTA) }.toMutableList()
-            val an = Anello(this, elementi, "Mk 71") { i -> voci[i].azione() }
+            val an = Anello(this, elementi, "Mk 72") { i -> voci[i].azione() }
             anello = an
             colonna.addView(an, LinearLayout.LayoutParams(lato, lato))
         }
         mostraTrova(cercando)
-        if (!icone) colonna.addView(Stile.nota(this, "Mk 71"))
+        if (!icone) colonna.addView(Stile.nota(this, "Mk 72"))
     }
 
     override fun onGenericMotionEvent(e: android.view.MotionEvent): Boolean =
@@ -132,6 +142,7 @@ class Principale : Activity() {
             if (p != -2) cerchio.valore = p
         }
         Aggiornamento.messaggio = { stato.text = it }
+        ascoltoMenu = MenuConfig.chiedi(this) { costruisci() }
         val p = Aggiornamento.ultimoP
         if (Aggiornamento.inCorso && p != -2) { cerchio.visibility = View.VISIBLE; cerchio.valore = p }
         if (Aggiornamento.ultimoMsg.isNotEmpty()) stato.text = Aggiornamento.ultimoMsg
@@ -143,6 +154,7 @@ class Principale : Activity() {
     }
 
     override fun onPause() {
+        MenuConfig.togli(this, ascoltoMenu); ascoltoMenu = null
         Aggiornamento.progresso = null; Aggiornamento.messaggio = null
         super.onPause()
     }

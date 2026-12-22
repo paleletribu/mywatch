@@ -29,6 +29,8 @@ class DaOrologio : WearableListenerService() {
                 "/peso" -> rispondiPeso(e.sourceNodeId)
                 "/gioco" -> Wearable.getMessageClient(this).sendMessage(e.sourceNodeId, "/gioco_ris",
                     JSONObject().put("gioco", Partite.gioco(this)).toString().toByteArray())
+                "/menu" -> Wearable.getMessageClient(this).sendMessage(e.sourceNodeId, "/menu_ris",
+                    MenuOrologio.json(this).toString().toByteArray())
                 "/partita" -> { Partite.aggiungi(this, JSONObject(String(e.data))); Partite.inviaCoda(this) }
                 "/sveglia_attiva" -> {
                     val v = String(e.data).split(":")

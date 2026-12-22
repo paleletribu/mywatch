@@ -153,6 +153,13 @@ class MainActivity : ComponentActivity() {
         val m = try { JSONObject(testo) } catch (_: Exception) { return }
         // Giocatorio e segnapunti dell'orologio
         when (m.optString("cmd")) {
+            "menuSalva" -> {
+                MenuOrologio.salva(this, m.optJSONArray("ordine") ?: org.json.JSONArray(), m.optJSONArray("nascosti") ?: org.json.JSONArray()); return
+            }
+            "menuLeggi" -> {
+                try { risposta?.postMessage(MenuOrologio.json(this).put("tipo", "menu").toString()) } catch (_: Throwable) { }
+                return
+            }
             "gioco" -> { Partite.impostaGioco(this, m.optString("titolo")); return }
             "profilo" -> {
                 try {

@@ -442,6 +442,7 @@ addEventListener('touchend', e => {
 addEventListener('popstate', disegna);
 if (location.hash) history.replaceState(null, '', location.pathname);
 const gioc = $('gioc'); if (nativa && gioc) gioc.hidden = false;
+const menuo = $('menuo'); if (nativa && menuo) menuo.hidden = false;
 const strum = $('strum');
 if (nativa && strum) { strum.hidden = false; strum.onclick = () => manda({cmd:'strumenti'}); }
 if (nativa) {

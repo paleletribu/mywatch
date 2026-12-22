@@ -40,11 +40,13 @@ header{display:flex;align-items:center;gap:12px;margin:2px 0 18px}
 h1{font-size:24px;margin:0;letter-spacing:-.02em}
 .sotto{color:var(--tenue);font-size:13px}
 #tema{margin-left:auto}
+#menuo:not([hidden]){margin-left:auto;display:flex;align-items:center;justify-content:center;text-decoration:none}
+#menuo:not([hidden])+#gioc{margin-left:0}
 #gioc:not([hidden]){margin-left:auto;display:flex;align-items:center;justify-content:center;text-decoration:none}
 #gioc:not([hidden])+#strum{margin-left:0}
 #strum:not([hidden]){margin-left:auto}
 #strum:not([hidden])+#tema{margin-left:0}
-#tema,#strum,#gioc{flex:none;width:44px;height:44px;padding:0;border-radius:14px;font-size:20px;
+#tema,#strum,#gioc,#menuo{flex:none;width:44px;height:44px;padding:0;border-radius:14px;font-size:20px;
  background:var(--carta2);color:var(--testo);border:1px solid var(--bordo);box-shadow:none}
 .fascia{margin:10px 0 4px}.fascia .seg{position:relative;display:flex;height:8px;border-radius:5px;overflow:visible}
 .fascia .seg i{flex:1;margin:0 1px}.fascia .seg i:first-child{border-radius:5px 0 0 5px}.fascia .seg i:last-of-type{border-radius:0 5px 5px 0}
@@ -110,12 +112,13 @@ main{animation:entra .25s ease}
 <header>
  <div class="logo">⌚</div>
  <div><h1 id="titolo">Oggi</h1><div class="sotto">WatchP</div></div>
+ <a id="menuo" href="menu.html" title="Menu dell'orologio" aria-label="Menu dell'orologio" hidden>⌚</a>
  <a id="gioc" href="giochi.html" title="Segnapunti: scegli il gioco" aria-label="Scegli il gioco per il segnapunti" hidden>🏆</a>
  <button id="strum" title="Strumenti" aria-label="Strumenti" hidden>🧰</button>
  <button id="tema" title="Tema chiaro / scuro / automatico" aria-label="Cambia tema">◐</button>
 </header>
 <main id="contenuto">Carico i dati…</main>
-<footer>CxAdGeM_Fp · Mk 71</footer>
+<footer>CxAdGeM_Fp · Mk 72</footer>
 <nav>
 <button data-s="oggi"><span>🏠</span>Oggi</button><button data-s="peso"><span>⚖️</span>Peso</button><button data-s="andamento"><span>📈</span>Andamento</button><button data-s="sveglie"><span>⏰</span>Sveglie</button>
 </nav>

@@ -1,0 +1,56 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Menu dell'orologio</title>
+<style>
+:root{color-scheme:dark;--bg:#10151C;--carta:#1B2326;--v:#27D3B0;--g:#8FA0A6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:16px system-ui,sans-serif;padding:0 14px 70px}
+h1{font-size:1.2rem;margin:16px 0 4px}p.n{color:var(--g);font-size:.85rem;margin:2px 0 10px}
+.r{display:flex;align-items:center;gap:10px;background:var(--carta);border-radius:14px;padding:10px 12px;margin:8px 0}
+.r.off{opacity:.45}.r .i{font-size:1.4rem;width:34px;text-align:center}.r .t{flex:1}
+.r button{background:#26343a;color:#fff;border:0;border-radius:10px;width:42px;height:42px;font-size:1.1rem}
+.r button.on{background:var(--v);color:#00231C}
+footer{position:fixed;bottom:0;left:0;right:0;text-align:center;font-size:.7rem;color:var(--g);padding:8px;background:var(--bg)}
+</style></head><body>
+<h1>⌚ Menu dell'orologio</h1>
+<p class="n">Scegli cosa compare nel menu di WatchP sull'orologio e in che ordine. Si aggiorna alla prossima apertura del menu sull'orologio.</p>
+<div id="lista"></div>
+<p class="n">Il tasto «Mostra icone / testi» resta sempre in fondo.</p>
+<footer>CxAdGeM_Fp · Mk 72</footer>
+<script>
+const VOCI = [
+  ['trova', '📍', 'Trova telefono'], ['sveglie', '⏰', 'Sveglie'], ['salute', '❤', 'Passi e battito'],
+  ['segnapunti', '🏆', 'Segnapunti'], ['peso', '⚖', 'Peso'], ['telefoni', '📱', 'Telefoni visti'],
+  ['ottimizza', '⚡', 'Ottimizza'], ['chiudi', '🧹', 'Chiudi app in background'],
+  ['risparmio', '🔋', 'Risparmio batteria'], ['aggiorna', '⬆', 'Aggiorna app']
+];
+const nat = window.MyWatchNative;
+const $ = id => document.getElementById(id);
+let ordine = VOCI.map(v => v[0]), nascosti = new Set();
+function completa() { VOCI.forEach(v => { if (!ordine.includes(v[0])) ordine.push(v[0]); }); ordine = ordine.filter(i => VOCI.some(v => v[0] === i)); }
+function salva() { if (nat) nat.postMessage(JSON.stringify({cmd: 'menuSalva', ordine, nascosti: [...nascosti]})); }
+function disegna() {
+  $('lista').innerHTML = ordine.map((id, k) => {
+    const v = VOCI.find(x => x[0] === id);
+    return `<div class="r ${nascosti.has(id) ? 'off' : ''}"><span class="i">${v[1]}</span><span class="t">${v[2]}</span>` +
+      `<button data-su="${k}" ${k === 0 ? 'disabled' : ''}>▲</button><button data-giu="${k}" ${k === ordine.length - 1 ? 'disabled' : ''}>▼</button>` +
+      `<button data-v="${id}" class="${nascosti.has(id) ? '' : 'on'}">${nascosti.has(id) ? '✕' : '✓'}</button></div>`;
+  }).join('');
+}
+$('lista').onclick = e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.su) { const k = +b.dataset.su; [ordine[k - 1], ordine[k]] = [ordine[k], ordine[k - 1]]; }
+  else if (b.dataset.giu) { const k = +b.dataset.giu; [ordine[k + 1], ordine[k]] = [ordine[k], ordine[k + 1]]; }
+  else if (b.dataset.v) { const id = b.dataset.v; nascosti.has(id) ? nascosti.delete(id) : nascosti.add(id); }
+  salva(); disegna();
+};
+if (nat) {
+  nat.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch (_) { return; }
+    if (m.tipo !== 'menu') return;
+    ordine = m.ordine && m.ordine.length ? m.ordine : ordine; nascosti = new Set(m.nascosti || []);
+    completa(); disegna();
+  };
+  nat.postMessage(JSON.stringify({cmd: 'menuLeggi'}));
+} else $('lista').innerHTML = '<p class="n">Apri questa pagina da WatchP.</p>';
+completa(); disegna();
+</script></body></html>

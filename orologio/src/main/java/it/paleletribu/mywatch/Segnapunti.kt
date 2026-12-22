@@ -105,15 +105,15 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             }
             // gioco lungo il bordo in alto, Mk lungo il bordo in basso
             p.style = Paint.Style.FILL; p.typeface = android.graphics.Typeface.DEFAULT_BOLD
-            p.color = Color.WHITE; p.textAlign = Paint.Align.LEFT; p.textSize = w * 0.05f
+            p.color = Color.WHITE; p.textAlign = Paint.Align.LEFT; p.textSize = w * 0.052f
             val nome = if (gioco.isEmpty()) "Nessun gioco scelto" else if (gioco.length > 30) gioco.take(29) + "…" else gioco
-            val rt = w / 2 - w * 0.095f
+            val rt = w / 2 - w * 0.085f
             val alto = Path().apply { addArc(RectF(w / 2 - rt, h / 2 - rt, w / 2 + rt, h / 2 + rt), 180f, 180f) }
             cv.drawTextOnPath(nome, alto, (Math.PI.toFloat() * rt - p.measureText(nome)) / 2f, 0f, p)
-            val rb = w / 2 - w * 0.075f
+            val rb = w / 2 - w * 0.045f
             val basso = Path().apply { addArc(RectF(w / 2 - rb, h / 2 - rb, w / 2 + rb, h / 2 + rb), 180f, -180f) }
             val mk = if (messaggio.isEmpty()) GRUPPI[gruppo] else messaggio
-            p.textSize = w * 0.056f
+            p.textSize = w * 0.052f
             p.color = if (messaggio.isEmpty()) Stile.VERDE else Color.WHITE
             val utile = Math.PI.toFloat() * rb * 0.9f
             if (p.measureText(mk) > utile) p.textSize = p.textSize * utile / p.measureText(mk)
