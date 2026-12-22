@@ -160,7 +160,8 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
         // Scelta dei punti per posto (si apre tenendo premuto il centro)
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(Stile.dp(c, 52), Stile.dp(c, 46), Stile.dp(c, 52), Stile.dp(c, 56))
+            val lw = resources.displayMetrics.widthPixels; val lh = resources.displayMetrics.heightPixels
+            setPadding((lw * 0.17f).toInt(), (lh * 0.20f).toInt(), (lw * 0.17f).toInt(), (lh * 0.26f).toInt())
         }
         col.addView(Stile.titolo(this, "Punti per posto"))
         col.addView(Stile.nota(this, "Gruppo di squadre"))
@@ -196,17 +197,9 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
             }
         }.apply { setBackgroundColor(Color.parseColor("#F2000000")); visibility = View.GONE; addView(col) }
         radice.addView(menu, FrameLayout.LayoutParams(-1, -1))
-        // Cambio dei punti di un posto: gira la rotella per salire e scendere
-        val ed = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            setBackgroundColor(Color.parseColor("#F2000000")); visibility = View.GONE
-            setPadding(Stile.dp(c, 50), Stile.dp(c, 40), Stile.dp(c, 50), Stile.dp(c, 40))
-        }
-        disco = Disco(this)
-        ed.addView(disco, LinearLayout.LayoutParams(Stile.dp(c, 130), Stile.dp(c, 130)).apply { setMargins(0, 0, 0, 6) })
-        ed.addView(Stile.nota(this, "Gira la rotella"))
-        ed.addView(Stile.tasto(this, "Fatto", true) { editor?.visibility = View.GONE })
-        editor = ed
+        // Cambio dei punti di un posto: disco a tutto schermo, la rotella cambia il valore
+        val ed = Disco(this).apply { visibility = View.GONE }
+        disco = ed; editor = ed
         radice.addView(ed, FrameLayout.LayoutParams(-1, -1))
         setContentView(radice)
         stato = TextView(this).apply {
@@ -265,44 +258,60 @@ class Segnapunti : Activity(), MessageClient.OnMessageReceivedListener {
     }
 
     private var scelto = 0
-    private var editor: LinearLayout? = null
+    private var editor: Disco? = null
     private fun apriEditor(i: Int) { scelto = i; scatti = 0; disco?.invalidate(); editor?.visibility = View.VISIBLE }
     private var scatti = 0
     private var scattiDir = 0
     private var ultimoScatto = 0L
     private var disco: Disco? = null
 
-    // Disco rotondo: i tacche girano quando cambia il valore
+    // Disco a tutto schermo: le tacche girano col valore, il numero è al centro, «Fatto» in basso
     inner class Disco(c: android.content.Context) : View(c) {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        private var yd = 0f; private var resto = 0f
+        private var yd = 0f; private var resto = 0f; private var mosso = 0f
+        private val fatto = RectF()
         override fun onDraw(cv: Canvas) {
-            val w = width.toFloat(); val r = w / 2 - 6f
-            p.style = Paint.Style.FILL; p.color = Color.parseColor("#1B222B"); cv.drawCircle(w / 2, w / 2, r, p)
-            p.style = Paint.Style.STROKE; p.strokeWidth = 5f; p.color = Stile.VERDE; cv.drawCircle(w / 2, w / 2, r, p)
-            cv.save(); cv.rotate(punti[scelto] * 12f, w / 2, w / 2)
-            p.strokeWidth = 4f
+            val w = width.toFloat(); val h = height.toFloat(); val cx = w / 2; val cy = h / 2
+            val r = minOf(w, h) / 2
+            cv.drawColor(Color.BLACK)
+            p.style = Paint.Style.FILL; p.color = Color.parseColor("#1B222B"); cv.drawCircle(cx, cy, r - 4f, p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = r * 0.03f; p.color = Stile.VERDE; cv.drawCircle(cx, cy, r - r * 0.03f, p)
+            cv.save(); cv.rotate(punti[scelto] * 12f, cx, cy)
+            p.strokeWidth = r * 0.025f
             for (k in 0 until 30) {
                 p.color = if (k % 5 == 0) Color.WHITE else Color.parseColor("#667085")
-                val l = if (k % 5 == 0) 20f else 11f
-                cv.drawLine(w / 2, w / 2 - r + 8f, w / 2, w / 2 - r + 8f + l, p)
-                cv.rotate(12f, w / 2, w / 2)
+                val l = r * (if (k % 5 == 0) 0.14f else 0.08f)
+                cv.drawLine(cx, cy - r + r * 0.09f, cx, cy - r + r * 0.09f + l, p)
+                cv.rotate(12f, cx, cy)
             }
             cv.restore()
-            p.style = Paint.Style.FILL; p.color = Color.WHITE; p.textAlign = Paint.Align.CENTER
-            p.typeface = android.graphics.Typeface.DEFAULT_BOLD; p.textSize = w * 0.30f
-            cv.drawText("${punti[scelto]}", w / 2, w / 2 + p.textSize * 0.15f, p)
-            p.textSize = w * 0.10f; p.color = Stile.VERDE
-            cv.drawText("${scelto + 1}° posto", w / 2, w / 2 + w * 0.32f, p)
+            p.style = Paint.Style.FILL; p.textAlign = Paint.Align.CENTER
+            p.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            // «N° posto» lungo il bordo in alto
+            p.color = Stile.VERDE; p.textSize = r * 0.13f
+            val t = "${scelto + 1}° posto"
+            val ra = r * 0.64f
+            val arco = Path().apply { addArc(RectF(cx - ra, cy - ra, cx + ra, cy + ra), 180f, 180f) }
+            p.textAlign = Paint.Align.LEFT
+            cv.drawTextOnPath(t, arco, (Math.PI.toFloat() * ra - p.measureText(t)) / 2f, 0f, p)
+            // numero grande al centro
+            p.textAlign = Paint.Align.CENTER; p.color = Color.WHITE; p.textSize = r * 0.62f
+            cv.drawText("${punti[scelto]}", cx, cy + p.textSize * 0.2f, p)
+            // «Fatto»
+            fatto.set(cx - r * 0.34f, cy + r * 0.52f, cx + r * 0.34f, cy + r * 0.76f)
+            p.color = Stile.VERDE; cv.drawRoundRect(fatto, r * 0.12f, r * 0.12f, p)
+            p.color = Color.BLACK; p.textSize = r * 0.14f
+            cv.drawText("Fatto", cx, fatto.centerY() + p.textSize * 0.35f, p)
         }
         override fun onTouchEvent(e: MotionEvent): Boolean {
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { yd = e.y; resto = 0f; parent.requestDisallowInterceptTouchEvent(true) }
+                MotionEvent.ACTION_DOWN -> { yd = e.y; resto = 0f; mosso = 0f }
                 MotionEvent.ACTION_MOVE -> {
-                    resto += yd - e.y; yd = e.y
+                    resto += yd - e.y; mosso += Math.abs(yd - e.y); yd = e.y
                     val passi = (resto / 30f).toInt()
                     if (passi != 0) { resto -= passi * 30f; cambia(scelto, passi) }
                 }
+                MotionEvent.ACTION_UP -> if (mosso < 20f && fatto.contains(e.x, e.y)) visibility = View.GONE
             }
             return true
         }
