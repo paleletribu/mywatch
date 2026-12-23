@@ -1,0 +1,108 @@
+package it.paleletribu.mywatch
+
+import android.app.Activity
+import android.app.AlarmManager
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.media.AudioManager
+import android.os.Bundle
+import android.provider.Settings
+import android.view.Gravity
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+
+// Silenzia l'orologio per il tempo scelto (resta solo la sveglia) e ricorda l'ultima durata usata.
+object Silenzio {
+    private fun pr(c: Context) = c.getSharedPreferences("silenzio", Context.MODE_PRIVATE)
+    fun fine(c: Context) = pr(c).getLong("fine", 0L)
+    fun attivo(c: Context) = fine(c) > System.currentTimeMillis()
+    fun ultimaDurata(c: Context) = pr(c).getInt("ultima", 0)
+    fun ultimaData(c: Context) = pr(c).getLong("quando", 0L)
+
+    fun nome(min: Int) = if (min % 60 == 0 && min >= 60) "${min / 60} h" else if (min > 60) "${min / 60} h ${min % 60} min" else "$min min"
+
+    private fun intento(c: Context) = PendingIntent.getBroadcast(c, 77,
+        Intent(c, FineSilenzio::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+    // Ritorna true se ha potuto usare «Non disturbare» (altrimenti solo vibrazione)
+    fun avvia(c: Context, min: Int): Boolean {
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val am = c.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        if (!attivo(c)) pr(c).edit().putInt("filtroPrima", try { nm.currentInterruptionFilter } catch (_: Throwable) { 1 })
+            .putInt("suoneriaPrima", am.ringerMode).apply()
+        var dnd = false
+        try {
+            if (nm.isNotificationPolicyAccessGranted) { nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS); dnd = true }
+        } catch (_: Throwable) { }
+        if (!dnd) try { am.ringerMode = AudioManager.RINGER_MODE_VIBRATE } catch (_: Throwable) { }
+        val fine = System.currentTimeMillis() + min * 60000L
+        pr(c).edit().putLong("fine", fine).putInt("ultima", min).putLong("quando", System.currentTimeMillis()).apply()
+        try { (c.getSystemService(Context.ALARM_SERVICE) as AlarmManager).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, fine, intento(c)) } catch (_: Throwable) { }
+        return dnd
+    }
+
+    fun termina(c: Context) {
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val am = c.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        try { (c.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(intento(c)) } catch (_: Throwable) { }
+        try { if (nm.isNotificationPolicyAccessGranted) nm.setInterruptionFilter(pr(c).getInt("filtroPrima", NotificationManager.INTERRUPTION_FILTER_ALL)) } catch (_: Throwable) { }
+        try { am.ringerMode = pr(c).getInt("suoneriaPrima", AudioManager.RINGER_MODE_NORMAL) } catch (_: Throwable) { }
+        pr(c).edit().putLong("fine", 0L).apply()
+    }
+}
+
+class FineSilenzio : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) { Silenzio.termina(c) }
+}
+
+class Silenzia : Activity() {
+    private lateinit var info: TextView
+    private var scroll: ScrollView? = null
+
+    override fun onGenericMotionEvent(e: android.view.MotionEvent): Boolean =
+        Rotella.scorri(e, scroll) || super.onGenericMotionEvent(e)
+
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        val c = this
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(Stile.dp(c, 26), Stile.dp(c, 40), Stile.dp(c, 26), Stile.dp(c, 60))
+        }
+        col.addView(Stile.titolo(this, "Silenzia"))
+        info = Stile.nota(this, "")
+        col.addView(info)
+        for (m in listOf(15, 30, 60, 120, 240, 480)) col.addView(Stile.tasto(this, Silenzio.nome(m), false) { avvia(m) })
+        col.addView(Stile.tasto(this, "Riattiva ora", true) { Silenzio.termina(this); aggiorna("Riattivato") })
+        scroll = ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(col); requestFocus() }
+        setContentView(scroll)
+    }
+
+    private fun avvia(min: Int) {
+        val dnd = Silenzio.avvia(this, min)
+        if (!dnd) {
+            // Senza il permesso «Non disturbare» si può solo mettere la vibrazione: apro la pagina per concederlo
+            try { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) } catch (_: Throwable) { }
+        }
+        aggiorna(if (dnd) "Silenzioso" else "Solo vibrazione (manca il permesso Non disturbare)")
+    }
+
+    override fun onResume() { super.onResume(); if (!Silenzio.attivo(this) && Silenzio.fine(this) != 0L) Silenzio.termina(this); aggiorna("") }
+
+    private fun aggiorna(msg: String) {
+        val f = java.text.SimpleDateFormat("HH:mm", java.util.Locale.ITALY)
+        val sb = StringBuilder()
+        if (msg.isNotEmpty()) sb.append(msg).append("\n")
+        if (Silenzio.attivo(this)) sb.append("Silenzioso fino alle ").append(f.format(Silenzio.fine(this))).append("\n")
+        val u = Silenzio.ultimaDurata(this)
+        if (u > 0) sb.append("Ultima volta: ").append(Silenzio.nome(u)).append(" (")
+            .append(java.text.SimpleDateFormat("d/M HH:mm", java.util.Locale.ITALY).format(Silenzio.ultimaData(this))).append(")")
+        else sb.append("Scegli per quanto tempo")
+        info.text = sb.toString()
+    }
+}

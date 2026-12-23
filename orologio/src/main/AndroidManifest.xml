@@ -13,6 +13,7 @@
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
     <uses-permission android:name="android.permission.BODY_SENSORS"/>
     <uses-permission android:name="android.permission.health.READ_HEART_RATE"/>
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>
     <uses-feature android:name="android.hardware.type.watch"/>
     <application android:label="WatchP" android:icon="@mipmap/icona" android:roundIcon="@mipmap/icona_round"
         android:theme="@android:style/Theme.DeviceDefault">
@@ -28,6 +29,8 @@
         <activity android:name="it.paleletribu.mywatch.SaluteOrologio" android:exported="false"/>
         <activity android:name="it.paleletribu.mywatch.Segnapunti" android:exported="false"
             android:theme="@style/TemaSegnapunti"/>
+        <activity android:name="it.paleletribu.mywatch.Silenzia" android:exported="false"/>
+        <receiver android:name="it.paleletribu.mywatch.FineSilenzio" android:exported="false"/>
         <activity android:name="it.paleletribu.mywatch.PesoOrologio" android:exported="false"/>
         <activity android:name="it.paleletribu.mywatch.SveglieOrologio" android:exported="false"/>
     </application>

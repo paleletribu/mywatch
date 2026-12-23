@@ -74,6 +74,7 @@ class Principale : Activity() {
             Voce("⏰", "Sveglie") { sicuro { startActivity(Intent(c, SveglieOrologio::class.java)) } },
             Voce("❤", "Passi e battito") { sicuro { startActivity(Intent(c, SaluteOrologio::class.java)) } },
             Voce("🏆", "Segnapunti") { sicuro { startActivity(Intent(c, Segnapunti::class.java)) } },
+            Voce("🔕", "Silenzia") { sicuro { startActivity(Intent(c, Silenzia::class.java)) } },
             Voce("⚖", "Peso") { sicuro { startActivity(Intent(c, PesoOrologio::class.java)) } },
             Voce("📱", "Telefoni visti") { sicuro { Collegamento.vedi(c) { stato.text = it } } },
             Voce("⚡", "Ottimizza") { sicuro { Pulizia.ottimizza(this) { stato.text = it } } },
@@ -82,7 +83,7 @@ class Principale : Activity() {
             Voce("⬆", "Aggiorna app") { sicuro { Aggiornamento.avvia(c) } },
             Voce(if (icone) "Aa" else "🔣", if (icone) "Mostra testi" else "Mostra icone") { vista(!icone) },
         )
-        listOf("trova", "sveglie", "salute", "segnapunti", "peso", "telefoni", "ottimizza", "chiudi", "risparmio", "aggiorna", "vista")
+        listOf("trova", "sveglie", "salute", "segnapunti", "silenzia", "peso", "telefoni", "ottimizza", "chiudi", "risparmio", "aggiorna", "vista")
             .forEachIndexed { k, id -> tutte[k].id = id }
         // Ordine e voci nascoste scelti sul telefono (il tasto icone/testi resta sempre in fondo)
         val ord = MenuConfig.ordine(this); val nasc = MenuConfig.nascosti(this)
@@ -99,12 +100,12 @@ class Principale : Activity() {
         } else {
             val lato = minOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels)
             val elementi = voci.map { Anello.Voce(it.icona, it.testo, if (it.primario) Stile.VERDE else Stile.CARTA) }.toMutableList()
-            val an = Anello(this, elementi, "Mk 75") { i -> voci[i].azione() }
+            val an = Anello(this, elementi, "Mk 76") { i -> voci[i].azione() }
             anello = an
             colonna.addView(an, LinearLayout.LayoutParams(lato, lato))
         }
         mostraTrova(cercando)
-        if (!icone) colonna.addView(Stile.nota(this, "Mk 75"))
+        if (!icone) colonna.addView(Stile.nota(this, "Mk 76"))
     }
 
     override fun onGenericMotionEvent(e: android.view.MotionEvent): Boolean =
