@@ -98,6 +98,17 @@ function rapportoHtml(serie, pesoUlt) {
   return `<h3 class="titolo-rapporto">Rapporto del corpo · ${giorno(quando)}</h3>` + out.join('') +
     (dabil ? '<p class="etichetta">Valori calcolati dall\'impedenza della bilancia con formule aperte: sono stime e possono differire di poco da Zepp. Il punteggio del corpo di Zepp non si può calcolare.</p>' : '') + '<br>';
 }
+function avvisoCorpo(serie) {
+  const g = serie('grasso');
+  if (g.length) return '';
+  const b = dati.bilancia;
+  let t;
+  if (!dati.profilo) t = 'Mancano altezza, data di nascita e sesso: compila «Profilo per la bilancia» qui sotto e salva, poi grasso, acqua, muscoli e il resto verranno calcolati.';
+  else if (b && b.pesate > 0 && b.conImp === 0) t = 'Le pesate della bilancia (' + b.pesate + ') non contengono l\'impedenza, quindi non si può calcolare acqua, grasso e muscoli. Pesati scalzo, con i piedi bagnati o umidi sugli elettrodi, e tieni WatchP aperto vicino alla bilancia.';
+  else if (b && b.pesate === 0) t = 'WatchP non ha ancora ricevuto pesate dirette dalla bilancia: i valori come l\'acqua arrivano solo da pesate con impedenza lette da WatchP (o dall\'import Zepp).';
+  else t = 'Nessun valore di grasso/acqua disponibile per ora.';
+  return '<div class="scheda"><b>Perché mancano acqua, grasso e muscoli</b><p class="etichetta">' + t + '</p></div><br>';
+}
 function formProfilo() {
   const p = dati.profilo || {};
   return `<details class="scheda" ${dati.profilo ? '' : 'open'}><summary><b>Profilo per la bilancia</b></summary>` +
@@ -369,7 +380,7 @@ function disegna() {
       c.innerHTML = !ultimo ? '<div class="scheda">Nessuna pesata trovata.</div>' :
         '<div class="griglia">' + scheda('Ultima pesata', num(ultimo.valore, 1) + ' <small>kg</small>', '⚖️', 'i-peso') +
         scheda('Differenza', prima ? (ultimo.valore > prima.valore ? '+' : '') + num(ultimo.valore - prima.valore, 1) + ' <small>kg</small>' : '—', '📉', 'i-cuore') +
-        attive.map(cartaCorpo).join('') + '</div><br>' + rapportoHtml(serie, ultimo.valore) + formProfilo() + '<br>' +
+        attive.map(cartaCorpo).join('') + '</div><br>' + avvisoCorpo(serie) + rapportoHtml(serie, ultimo.valore) + formProfilo() + '<br>' +
         grafico('Storico (kg)', pesi.map(p => p.valore), '#38bdf8') +
         attive.filter(([k]) => serie(k).length > 1).map(([k, n, u], i) =>
           grafico(n + (u ? ' (' + u + ')' : ''), serie(k).map(m => m.valore), COLORI[i % COLORI.length])).join('') +

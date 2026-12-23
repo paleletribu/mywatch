@@ -110,6 +110,13 @@ object Bilancia {
     }
 
     // Misure del corpo calcolate dall'impedenza di ogni pesata (se il profilo è compilato)
+    // Quante pesate ci sono e quante hanno l'impedenza (servono per grasso, acqua, muscoli...)
+    fun conteggio(c: Context): JSONObject {
+        val l = lista(c); var imp = 0
+        for (i in 0 until l.length()) if (l.getJSONObject(i).optInt("imp") > 0) imp++
+        return JSONObject().put("pesate", l.length()).put("conImp", imp)
+    }
+
     fun misure(c: Context, tipo: String): List<JSONObject> {
         if (!Profilo.pronto(c)) return emptyList()
         val l = lista(c)

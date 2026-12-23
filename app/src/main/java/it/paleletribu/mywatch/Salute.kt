@@ -145,6 +145,7 @@ class Salute(private val contesto: Context) {
                 corpoJson.remove(k); aggiungi(k, tutti + extra)
             }
             esito.put("corpo", corpoJson)
+            esito.put("bilancia", Bilancia.conteggio(contesto))
             esito.put("profilo", Profilo.json(contesto) ?: JSONObject.NULL)
             esito.toString()
         } catch (errore: Exception) {

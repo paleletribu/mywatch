@@ -99,12 +99,12 @@ class Principale : Activity() {
         } else {
             val lato = minOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels)
             val elementi = voci.map { Anello.Voce(it.icona, it.testo, if (it.primario) Stile.VERDE else Stile.CARTA) }.toMutableList()
-            val an = Anello(this, elementi, "Mk 74") { i -> voci[i].azione() }
+            val an = Anello(this, elementi, "Mk 75") { i -> voci[i].azione() }
             anello = an
             colonna.addView(an, LinearLayout.LayoutParams(lato, lato))
         }
         mostraTrova(cercando)
-        if (!icone) colonna.addView(Stile.nota(this, "Mk 74"))
+        if (!icone) colonna.addView(Stile.nota(this, "Mk 75"))
     }
 
     override fun onGenericMotionEvent(e: android.view.MotionEvent): Boolean =
