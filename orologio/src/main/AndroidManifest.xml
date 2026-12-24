@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <queries><package android:name="com.android.vending"/></queries>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
@@ -14,6 +15,7 @@
     <uses-permission android:name="android.permission.BODY_SENSORS"/>
     <uses-permission android:name="android.permission.health.READ_HEART_RATE"/>
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions"/>
     <uses-feature android:name="android.hardware.type.watch"/>
     <application android:label="WatchP" android:icon="@mipmap/icona" android:roundIcon="@mipmap/icona_round"
         android:theme="@android:style/Theme.DeviceDefault">
@@ -30,6 +32,7 @@
         <activity android:name="it.paleletribu.mywatch.Segnapunti" android:exported="false"
             android:theme="@style/TemaSegnapunti"/>
         <activity android:name="it.paleletribu.mywatch.Silenzia" android:exported="false"/>
+        <activity android:name="it.paleletribu.mywatch.Emergenza" android:exported="false"/>
         <receiver android:name="it.paleletribu.mywatch.FineSilenzio" android:exported="false"/>
         <activity android:name="it.paleletribu.mywatch.PesoOrologio" android:exported="false"/>
         <activity android:name="it.paleletribu.mywatch.SveglieOrologio" android:exported="false"/>
