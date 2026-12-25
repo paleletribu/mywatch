@@ -82,33 +82,21 @@ class Silenzia : Activity() {
     private var scelta = 30
     private lateinit var durata: TextView
 
-    // La rotella cambia la durata: 5 minuti a scatto fino a 1 h, poi 15, poi 30 minuti
-    override fun onGenericMotionEvent(e: android.view.MotionEvent): Boolean {
-        val rotella = e.action == android.view.MotionEvent.ACTION_SCROLL && e.isFromSource(android.view.InputDevice.SOURCE_ROTARY_ENCODER)
-        if (rotella && !modifica) return Rotella.scorri(e, scroll) || super.onGenericMotionEvent(e)
-        if (rotella) {
-            val su = e.getAxisValue(android.view.MotionEvent.AXIS_SCROLL) < 0
-            val passo = if (scelta < 60 || (scelta == 60 && !su)) 5 else if (scelta < 180 || (scelta == 180 && !su)) 15 else 30
-            scelta = (scelta + if (su) passo else -passo).coerceIn(5, 720)
-            mostraDurata(); return true
-        }
-        return super.onGenericMotionEvent(e)
-    }
+    override fun onGenericMotionEvent(e: android.view.MotionEvent): Boolean =
+        Rotella.scorri(e, scroll) || super.onGenericMotionEvent(e)
 
-    private var modifica = false
-    private fun mostraDurata() {
-        durata.text = Silenzio.nome(scelta)
-        durata.setTextColor(if (modifica) Stile.VERDE else Color.WHITE)
-        suggerimento.text = if (modifica) "Gira la corona per cambiare il tempo, tocca il numero per fermarti" else "Tocca il numero per sceglierlo con la corona"
+    private fun mostraDurata() { durata.text = Silenzio.nome(scelta) }
+
+    override fun onActivityResult(req: Int, res: Int, d: Intent?) {
+        if (req == 5 && res == RESULT_OK && d != null) { scelta = d.getIntExtra("min", scelta); mostraDurata() }
     }
-    private lateinit var suggerimento: TextView
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         val c = this
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(Stile.dp(c, 26), Stile.dp(c, 14), Stile.dp(c, 26), Stile.dp(c, 60))
+            setPadding(Stile.dp(c, 26), Stile.dp(c, 4), Stile.dp(c, 26), Stile.dp(c, 60))
         }
         col.addView(Stile.titolo(this, "Silenzia"))
         info = Stile.nota(this, "")
@@ -118,11 +106,10 @@ class Silenzia : Activity() {
             textSize = 34f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
             typeface = android.graphics.Typeface.DEFAULT_BOLD
         }
-        durata.setOnClickListener { modifica = !modifica; mostraDurata() }
-        suggerimento = Stile.nota(this, "")
+        durata.setOnClickListener { startActivityForResult(Intent(this, ScegliDurata::class.java).putExtra("min", scelta), 5) }
         mostraDurata()
         col.addView(durata)
-        col.addView(suggerimento)
+        col.addView(Stile.nota(this, "Tocca il numero per sceglierlo con la corona"))
         col.addView(Stile.tasto(this, "Silenzia", true) { avvia(scelta) })
         col.addView(Stile.nota(this, "Oppure scegli:"))
         for (m in listOf(15, 30, 60, 120, 240, 480)) col.addView(Stile.tasto(this, Silenzio.nome(m), false) { avvia(m) })

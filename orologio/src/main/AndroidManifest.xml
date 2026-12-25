@@ -32,6 +32,7 @@
         <activity android:name="it.paleletribu.mywatch.SaluteOrologio" android:exported="false"/>
         <activity android:name="it.paleletribu.mywatch.Segnapunti" android:exported="false"
             android:theme="@style/TemaSegnapunti"/>
+        <activity android:name="it.paleletribu.mywatch.ScegliDurata" android:exported="false"/>
         <activity android:name="it.paleletribu.mywatch.Silenzia" android:exported="false"/>
         <activity android:name="it.paleletribu.mywatch.Emergenza" android:exported="false"/>
         <receiver android:name="it.paleletribu.mywatch.FineSilenzio" android:exported="false"/>
