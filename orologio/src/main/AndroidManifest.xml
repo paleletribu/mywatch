@@ -16,6 +16,7 @@
     <uses-permission android:name="android.permission.health.READ_HEART_RATE"/>
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions"/>
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
     <uses-feature android:name="android.hardware.type.watch"/>
     <application android:label="WatchP" android:icon="@mipmap/icona" android:roundIcon="@mipmap/icona_round"
         android:theme="@android:style/Theme.DeviceDefault">

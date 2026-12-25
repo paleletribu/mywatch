@@ -29,29 +29,44 @@ object Silenzio {
     private fun intento(c: Context) = PendingIntent.getBroadcast(c, 77,
         Intent(c, FineSilenzio::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-    // Ritorna true se ha potuto usare «Non disturbare» (altrimenti solo vibrazione)
+    // Ritorna true se ha potuto davvero silenziare (Non disturbare). Senza permesso non fa nulla.
+    fun possibile(c: Context): Boolean {
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        return try { nm.isNotificationPolicyAccessGranted } catch (_: Throwable) { false } ||
+            c.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") == android.content.pm.PackageManager.PERMISSION_GRANTED
+    }
+
     fun avvia(c: Context, min: Int): Boolean {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val am = c.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        if (!attivo(c)) pr(c).edit().putInt("filtroPrima", try { nm.currentInterruptionFilter } catch (_: Throwable) { 1 })
-            .putInt("suoneriaPrima", am.ringerMode).apply()
-        var dnd = false
+        val prima = if (!attivo(c)) pr(c).edit() else null
+        var fatto = false
         try {
-            if (nm.isNotificationPolicyAccessGranted) { nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS); dnd = true }
+            if (nm.isNotificationPolicyAccessGranted) {
+                prima?.putInt("filtroPrima", nm.currentInterruptionFilter)?.putInt("suoneriaPrima", am.ringerMode)?.putString("modo", "policy")?.apply()
+                nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS); fatto = true
+            }
         } catch (_: Throwable) { }
-        if (!dnd) try { am.ringerMode = AudioManager.RINGER_MODE_VIBRATE } catch (_: Throwable) { }
+        if (!fatto) try {
+            val r = c.contentResolver
+            prima?.putInt("zenPrima", android.provider.Settings.Global.getInt(r, "zen_mode", 0))?.putString("modo", "secure")?.apply()
+            fatto = android.provider.Settings.Global.putInt(r, "zen_mode", 3)
+        } catch (_: Throwable) { }
+        if (!fatto) return false
         val fine = System.currentTimeMillis() + min * 60000L
         pr(c).edit().putLong("fine", fine).putInt("ultima", min).putLong("quando", System.currentTimeMillis()).apply()
         try { (c.getSystemService(Context.ALARM_SERVICE) as AlarmManager).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, fine, intento(c)) } catch (_: Throwable) { }
-        return dnd
+        return true
     }
 
     fun termina(c: Context) {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val am = c.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         try { (c.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(intento(c)) } catch (_: Throwable) { }
-        try { if (nm.isNotificationPolicyAccessGranted) nm.setInterruptionFilter(pr(c).getInt("filtroPrima", NotificationManager.INTERRUPTION_FILTER_ALL)) } catch (_: Throwable) { }
-        try { am.ringerMode = pr(c).getInt("suoneriaPrima", AudioManager.RINGER_MODE_NORMAL) } catch (_: Throwable) { }
+        try {
+            if (pr(c).getString("modo", "") == "secure") android.provider.Settings.Global.putInt(c.contentResolver, "zen_mode", pr(c).getInt("zenPrima", 0))
+            else if (nm.isNotificationPolicyAccessGranted) nm.setInterruptionFilter(pr(c).getInt("filtroPrima", NotificationManager.INTERRUPTION_FILTER_ALL))
+        } catch (_: Throwable) { }
         pr(c).edit().putLong("fine", 0L).apply()
     }
 }
@@ -84,12 +99,10 @@ class Silenzia : Activity() {
     }
 
     private fun avvia(min: Int) {
-        val dnd = Silenzio.avvia(this, min)
-        if (!dnd) {
-            // Senza il permesso «Non disturbare» si può solo mettere la vibrazione: apro la pagina per concederlo
-            try { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) } catch (_: Throwable) { }
-        }
-        aggiorna(if (dnd) "Silenzioso" else "Solo vibrazione (manca il permesso Non disturbare)")
+        if (Silenzio.avvia(this, min)) { aggiorna("Silenzioso"); return }
+        // Manca il permesso: provo ad aprire la pagina di sistema, poi spiego come concederlo dal telefono/PC
+        try { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) } catch (_: Throwable) { }
+        aggiorna("Permesso mancante: non ho silenziato. Concedilo con il comando che ti ha dato WatchP in chat.")
     }
 
     override fun onResume() { super.onResume(); if (!Silenzio.attivo(this) && Silenzio.fine(this) != 0L) Silenzio.termina(this); aggiorna("") }
