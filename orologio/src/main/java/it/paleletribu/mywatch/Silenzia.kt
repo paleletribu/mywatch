@@ -79,8 +79,21 @@ class Silenzia : Activity() {
     private lateinit var info: TextView
     private var scroll: ScrollView? = null
 
-    override fun onGenericMotionEvent(e: android.view.MotionEvent): Boolean =
-        Rotella.scorri(e, scroll) || super.onGenericMotionEvent(e)
+    private var scelta = 30
+    private lateinit var durata: TextView
+
+    // La rotella cambia la durata: 5 minuti a scatto fino a 1 h, poi 15, poi 30 minuti
+    override fun onGenericMotionEvent(e: android.view.MotionEvent): Boolean {
+        if (e.action == android.view.MotionEvent.ACTION_SCROLL && e.isFromSource(android.view.InputDevice.SOURCE_ROTARY_ENCODER)) {
+            val su = e.getAxisValue(android.view.MotionEvent.AXIS_SCROLL) < 0
+            val passo = if (scelta < 60 || (scelta == 60 && !su)) 5 else if (scelta < 180 || (scelta == 180 && !su)) 15 else 30
+            scelta = (scelta + if (su) passo else -passo).coerceIn(5, 720)
+            mostraDurata(); return true
+        }
+        return super.onGenericMotionEvent(e)
+    }
+
+    private fun mostraDurata() { durata.text = Silenzio.nome(scelta) }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -92,6 +105,16 @@ class Silenzia : Activity() {
         col.addView(Stile.titolo(this, "Silenzia"))
         info = Stile.nota(this, "")
         col.addView(info)
+        scelta = Silenzio.ultimaDurata(this).let { if (it > 0) it else 30 }
+        durata = TextView(this).apply {
+            textSize = 34f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }
+        mostraDurata()
+        col.addView(durata)
+        col.addView(Stile.nota(this, "Gira la corona per scegliere il tempo"))
+        col.addView(Stile.tasto(this, "Silenzia", true) { avvia(scelta) })
+        col.addView(Stile.nota(this, "Oppure scegli:"))
         for (m in listOf(15, 30, 60, 120, 240, 480)) col.addView(Stile.tasto(this, Silenzio.nome(m), false) { avvia(m) })
         col.addView(Stile.tasto(this, "Riattiva ora", true) { Silenzio.termina(this); aggiorna("Riattivato") })
         scroll = ScrollView(this).apply { setBackgroundColor(Color.BLACK); addView(col); requestFocus() }
