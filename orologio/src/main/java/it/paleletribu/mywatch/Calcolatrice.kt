@@ -83,7 +83,7 @@ class Calcolatrice : Activity() {
             val t = System.currentTimeMillis()
             if (dir != scattiDir || t - ultimo > 500) scatti = 0
             scattiDir = dir; ultimo = t
-            if (++scatti >= 2) { scatti = 0; sel = (sel + dir + OPS.size) % OPS.size; v?.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); v?.invalidate() }
+            if (++scatti >= 4) { scatti = 0; sel = (sel + dir + OPS.size) % OPS.size; v?.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); v?.invalidate() }
             return true
         }
         return super.onGenericMotionEvent(e)
@@ -93,6 +93,7 @@ class Calcolatrice : Activity() {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
         private val tasti = ArrayList<Pair<RectF, String>>()
         private val pillola = RectF()
+        private fun h0() = height * 0.42f
         init { isFocusable = true; isFocusableInTouchMode = true }
 
         override fun onDraw(cv: Canvas) {
@@ -114,15 +115,15 @@ class Calcolatrice : Activity() {
             // cifre in righe 2-3-3-2
             tasti.clear()
             val righe = arrayOf(arrayOf("1", "2"), arrayOf("3", "4", "5"), arrayOf("6", "7", "8"), arrayOf("9", "0"))
-            val y0 = h * 0.43f; val rh = h * 0.115f; val gap = h * 0.012f
-            val kw = w * 0.17f; val kg = w * 0.02f
+            val y0 = h * 0.43f; val rh = h * 0.117f; val gap = h * 0.01f
+            val kw = w * 0.25f; val kg = w * 0.02f
             for ((r, riga) in righe.withIndex()) {
                 val tot = riga.size * kw + (riga.size - 1) * kg
                 for ((i, c) in riga.withIndex()) {
                     val x = cx - tot / 2 + i * (kw + kg); val y = y0 + r * (rh + gap)
                     val rc = RectF(x, y, x + kw, y + rh)
                     p.color = Color.parseColor("#26343A"); cv.drawRoundRect(rc, rh * 0.4f, rh * 0.4f, p)
-                    p.color = Color.WHITE; p.textSize = w * 0.075f
+                    p.color = Color.WHITE; p.textSize = w * 0.12f
                     cv.drawText(c, rc.centerX(), rc.centerY() + p.textSize * 0.35f, p)
                     tasti.add(rc to c)
                 }
@@ -131,7 +132,7 @@ class Calcolatrice : Activity() {
 
         override fun onTouchEvent(e: MotionEvent): Boolean {
             if (e.actionMasked == MotionEvent.ACTION_UP) {
-                if (pillola.contains(e.x, e.y)) { applica(OPS[sel]); invalidate(); performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
+                if (e.y < h0()) { applica(OPS[sel]); invalidate(); performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
                 else tasti.firstOrNull { it.first.contains(e.x, e.y) }?.let { cifra(it.second); invalidate(); performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
             }
             return true
