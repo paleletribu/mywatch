@@ -16,13 +16,14 @@ import java.math.MathContext
 // Calcolatrice per schermo rotondo: 10 cifre in righe 2-3-3-2, le operazioni si scelgono con la corona
 // (si vede la voce scelta nel pulsante verde, un tocco la applica).
 class Calcolatrice : Activity() {
-    private val OPS = arrayOf("+", "−", "×", "÷", "%", ",", "=", "⌫", "C")
+    private val OPS = arrayOf("+", "−", "×", "÷", "%", ",", "⌫", "C")
     private var sel = 0
     private var cur = ""
     private var acc: BigDecimal? = null
     private var op = ""
     private var errore = false
     private var scatti = 0; private var scattiDir = 0; private var ultimo = 0L
+    private var ultimoPasso = 0L
     private var v: Quadro? = null
 
     private fun num(s: String) = BigDecimal(if (s.isEmpty() || s == ".") "0" else s)
@@ -83,7 +84,7 @@ class Calcolatrice : Activity() {
             val t = System.currentTimeMillis()
             if (dir != scattiDir || t - ultimo > 500) scatti = 0
             scattiDir = dir; ultimo = t
-            if (++scatti >= 4) { scatti = 0; sel = (sel + dir + OPS.size) % OPS.size; v?.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); v?.invalidate() }
+            if (++scatti >= 8 && t - ultimoPasso > 250) { ultimoPasso = t; scatti = 0; sel = (sel + dir + OPS.size) % OPS.size; v?.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); v?.invalidate() }
             return true
         }
         return super.onGenericMotionEvent(e)
@@ -127,13 +128,24 @@ class Calcolatrice : Activity() {
                     cv.drawText(c, rc.centerX(), rc.centerY() + p.textSize * 0.35f, p)
                     tasti.add(rc to c)
                 }
+                if (r == 0) { // "=" ai due lati della prima riga
+                    val ew = w * 0.17f
+                    for (lato in 0..1) {
+                        val x = if (lato == 0) cx - tot / 2 - kg - ew else cx + tot / 2 + kg
+                        val rc = RectF(x, y0, x + ew, y0 + rh)
+                        p.color = Stile.VERDE; cv.drawRoundRect(rc, rh * 0.4f, rh * 0.4f, p)
+                        p.color = Color.BLACK; p.textSize = w * 0.12f
+                        cv.drawText("=", rc.centerX(), rc.centerY() + p.textSize * 0.35f, p)
+                        tasti.add(rc to "=")
+                    }
+                }
             }
         }
 
         override fun onTouchEvent(e: MotionEvent): Boolean {
             if (e.actionMasked == MotionEvent.ACTION_UP) {
                 if (e.y < h0()) { applica(OPS[sel]); invalidate(); performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
-                else tasti.firstOrNull { it.first.contains(e.x, e.y) }?.let { cifra(it.second); invalidate(); performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
+                else tasti.firstOrNull { it.first.contains(e.x, e.y) }?.let { if (it.second == "=") applica("=") else cifra(it.second); invalidate(); performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
             }
             return true
         }
