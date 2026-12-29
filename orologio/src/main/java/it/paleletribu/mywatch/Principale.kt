@@ -76,6 +76,7 @@ class Principale : Activity() {
             Voce("🏆", "Segnapunti") { sicuro { startActivity(Intent(c, Segnapunti::class.java)) } },
             Voce("🔕", "Silenzia") { sicuro { startActivity(Intent(c, Silenzia::class.java)) } },
             Voce("🆘", "Chiamate SOS") { sicuro { startActivity(Intent(c, Emergenza::class.java)) } },
+            Voce("🧮", "Calcolatrice") { sicuro { startActivity(Intent(c, Calcolatrice::class.java)) } },
             Voce("⚖", "Peso") { sicuro { startActivity(Intent(c, PesoOrologio::class.java)) } },
             Voce("📱", "Telefoni visti") { sicuro { Collegamento.vedi(c) { stato.text = it } } },
             Voce("⚡", "Ottimizza") { sicuro { Pulizia.ottimizza(this) { stato.text = it } } },
@@ -101,12 +102,12 @@ class Principale : Activity() {
         } else {
             val lato = minOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels)
             val elementi = voci.map { Anello.Voce(it.icona, it.testo, if (it.primario) Stile.VERDE else Stile.CARTA) }.toMutableList()
-            val an = Anello(this, elementi, "Mk 80") { i -> voci[i].azione() }
+            val an = Anello(this, elementi, "Mk 81") { i -> voci[i].azione() }
             anello = an
             colonna.addView(an, LinearLayout.LayoutParams(lato, lato))
         }
         mostraTrova(cercando)
-        if (!icone) colonna.addView(Stile.nota(this, "Mk 80"))
+        if (!icone) colonna.addView(Stile.nota(this, "Mk 81"))
     }
 
     override fun onGenericMotionEvent(e: android.view.MotionEvent): Boolean =
