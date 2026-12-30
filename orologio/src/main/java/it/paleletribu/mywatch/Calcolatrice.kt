@@ -16,7 +16,7 @@ import java.math.MathContext
 // Calcolatrice per schermo rotondo: 10 cifre in righe 2-3-3-2, le operazioni si scelgono con la corona
 // (si vede la voce scelta nel pulsante verde, un tocco la applica).
 class Calcolatrice : Activity() {
-    private val OPS = arrayOf("+", "−", "×", "÷", "%", ",", "⌫", "C")
+    private val OPS = arrayOf("+", "−", "×", "÷", "%", ",", "⌫")
     private var sel = 0
     private var cur = ""
     private var acc: BigDecimal? = null
@@ -133,10 +133,11 @@ class Calcolatrice : Activity() {
                     for (lato in 0..1) {
                         val x = if (lato == 0) cx - tot / 2 - kg - ew else cx + tot / 2 + kg
                         val rc = RectF(x, y0, x + ew, y0 + rh)
+                        val nome = if (lato == 0) "C" else "="
                         p.color = Stile.VERDE; cv.drawRoundRect(rc, rh * 0.4f, rh * 0.4f, p)
                         p.color = Color.BLACK; p.textSize = w * 0.12f
-                        cv.drawText("=", rc.centerX(), rc.centerY() + p.textSize * 0.35f, p)
-                        tasti.add(rc to "=")
+                        cv.drawText(nome, rc.centerX(), rc.centerY() + p.textSize * 0.35f, p)
+                        tasti.add(rc to nome)
                     }
                 }
             }
@@ -145,7 +146,7 @@ class Calcolatrice : Activity() {
         override fun onTouchEvent(e: MotionEvent): Boolean {
             if (e.actionMasked == MotionEvent.ACTION_UP) {
                 if (e.y < h0()) { applica(OPS[sel]); invalidate(); performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
-                else tasti.firstOrNull { it.first.contains(e.x, e.y) }?.let { if (it.second == "=") applica("=") else cifra(it.second); invalidate(); performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
+                else tasti.firstOrNull { it.first.contains(e.x, e.y) }?.let { if (it.second == "=" || it.second == "C") applica(it.second) else cifra(it.second); invalidate(); performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
             }
             return true
         }
