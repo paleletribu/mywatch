@@ -36,6 +36,7 @@
         <activity android:name="it.paleletribu.mywatch.Calcolatrice" android:exported="false"/>
         <activity android:name="it.paleletribu.mywatch.Silenzia" android:exported="false"/>
         <activity android:name="it.paleletribu.mywatch.Emergenza" android:exported="false"/>
+        <activity android:name="it.paleletribu.mywatch.Consumi" android:exported="false"/>
         <receiver android:name="it.paleletribu.mywatch.FineSilenzio" android:exported="false"/>
         <activity android:name="it.paleletribu.mywatch.PesoOrologio" android:exported="false"/>
         <activity android:name="it.paleletribu.mywatch.SveglieOrologio" android:exported="false"/>
