@@ -149,7 +149,7 @@ class Calcolatrice : Activity() {
             p.textAlign = Paint.Align.CENTER; p.typeface = android.graphics.Typeface.DEFAULT_BOLD
             // display: riga piccola con il calcolo in corso e numero grande
             p.style = Paint.Style.FILL; p.color = Color.parseColor("#9AA5B1"); p.textSize = w * 0.06f
-            val prima = if (lungo) (if (errore || espr.isEmpty()) "" else valuta(espr)?.let { "= " + it.replace('.', ',') } ?: "") else acc?.let { mostra(it) + " " + op } ?: ""
+            val prima = if (lungo) (if (errore || espr.isEmpty()) "" else valuta(espr)?.takeIf { it != espr }?.let { "= " + it.replace('.', ',') } ?: "") else acc?.let { mostra(it) + " " + op } ?: ""
             cv.drawText(prima, cx, h * 0.145f, p)
             val grande = if (errore) "Errore" else if (lungo) (if (espr.isEmpty()) "0" else espr.replace('.', ',').let { if (it.length > 14) "…" + it.takeLast(13) else it }) else if (cur.isNotEmpty()) cur.replace('.', ',') else acc?.let { mostra(it) } ?: "0"
             p.color = Color.WHITE; p.textSize = w * (if (grande.length > 9) 0.085f else if (grande.length > 6) 0.11f else 0.14f)

@@ -76,8 +76,8 @@ object Consumo {
     }
 
     private fun descrivi(kl: String, k: String) = when {
-        kl.contains("always_on") || kl.contains("ambient") || kl.contains("aod") || kl.contains("doze_always") -> "Schermo sempre acceso ($k)"
-        kl.contains("tilt") || kl.contains("wrist") || kl.contains("raise") || kl.contains("lift") -> "Si accende col polso ($k)"
+        kl.contains("always_on") || kl.contains("ambient") || kl.contains("aod") || kl.contains("doze_always") -> "Schermo sempre acceso"
+        kl.contains("tilt") || kl.contains("wrist") || kl.contains("raise") || kl.contains("lift") -> "Si accende col polso"
         else -> k
     }
 }
@@ -113,22 +113,24 @@ class Consumi : Activity() {
     private fun costruisci(msg: String) {
         lista.removeAllViews()
         if (!Consumo.permesso(this)) { info.text = "Manca il permesso: concedilo dal telefono come per il silenziatore."; return }
-        val voci = Consumo.elenco(this)
-        info.text = if (msg.isNotEmpty()) msg else if (voci.isEmpty()) "Non trovo impostazioni da cambiare su questo orologio." else "Voci trovate: ${voci.size}"
-        for (v in voci) {
-            val on = Consumo.leggi(this, v.tabella, v.chiave).let { it != null && it != v.spento }
-            val t: Button = Stile.tasto(this, (if (on) "● " else "○ ") + v.nome, false) { cambia(v, on) }
-            lista.addView(t)
+        val gruppi = Consumo.elenco(this).groupBy { it.nome }   // una sola riga per ogni cosa, anche se ha più impostazioni
+        info.text = if (msg.isNotEmpty()) msg else if (gruppi.isEmpty()) "Non trovo impostazioni da cambiare su questo orologio." else ""
+        info.visibility = if (info.text.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
+        for ((nome, vs) in gruppi) {
+            val on = vs.any { v -> Consumo.leggi(this, v.tabella, v.chiave).let { it != null && it != v.spento } }
+            lista.addView(Stile.tasto(this, (if (on) "● " else "○ ") + nome, false) { cambiaGruppo(nome, vs, on) })
         }
     }
 
-    private fun cambia(v: Consumo.Voce, eraAcceso: Boolean) {
-        val att = Consumo.leggi(this, v.tabella, v.chiave) ?: return
-        val nuovo = if (eraAcceso) v.spento else (Consumo.prima(this, v)?.takeIf { it != v.spento } ?: v.acceso)
-        if (eraAcceso) Consumo.ricorda(this, v, att)
-        val ok = Consumo.scrivi(this, v.tabella, v.chiave, nuovo)
-        if (ok && !eraAcceso) Consumo.dimentica(this, v)
-        costruisci(if (ok) "${v.nome}: ${if (eraAcceso) "spento" else "acceso"}" else "L'orologio non ha accettato: ${v.nome}")
+    private fun cambiaGruppo(nome: String, vs: List<Consumo.Voce>, eraAcceso: Boolean) {
+        var ok = true
+        for (v in vs) {
+            val att = Consumo.leggi(this, v.tabella, v.chiave) ?: continue
+            val nuovo = if (eraAcceso) v.spento else (Consumo.prima(this, v)?.takeIf { it != v.spento } ?: v.acceso)
+            if (eraAcceso) Consumo.ricorda(this, v, att)
+            if (Consumo.scrivi(this, v.tabella, v.chiave, nuovo)) { if (!eraAcceso) Consumo.dimentica(this, v) } else ok = false
+        }
+        costruisci(if (ok) "$nome: ${if (eraAcceso) "spento" else "acceso"}" else "L'orologio non ha accettato: $nome")
     }
 
     private fun ripristina() {
